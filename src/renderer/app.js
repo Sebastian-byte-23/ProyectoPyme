@@ -310,6 +310,8 @@ function closeMovementModal() {
 }
 
 function renderProducts() {
+  console.log("[renderProducts] Llamado con", products.length, "productos");
+
   const searchInput = $("#search-products");
   const query = (searchInput?.value || "")
     .trim()
@@ -406,6 +408,9 @@ function renderProducts() {
           <div class="mt-2 text-xs text-slate-400">
             (Si ya ejecutaste el seed, revisa la consola con F12 → Console para ver qué devolvió getProducts)
           </div>
+          <div class="mt-3 text-xs text-slate-500">
+            Diagnóstico: products.length = ${products.length}
+          </div>
         </td>
       </tr>
     `;
@@ -500,6 +505,19 @@ async function refresh() {
         "[refresh] getProducts() no devolvió productos. Valor crudo:",
         loadedProducts
       );
+      // Mostrar el valor crudo en la tabla para diagnóstico
+      const table = $("#products-table");
+      if (table) {
+        table.innerHTML = `
+          <tr>
+            <td colspan="7" class="px-5 py-8 text-center text-xs text-slate-500">
+              <p class="mb-2 font-semibold text-slate-700">Diagnóstico: getProducts() devolvió:</p>
+              <pre class="overflow-auto rounded bg-slate-100 p-3 text-left">${escapeHtml(JSON.stringify(loadedProducts, null, 2))}</pre>
+            </td>
+          </tr>
+        `;
+      }
+      return;
     }
 
     if ($("#stat-products")) $("#stat-products").textContent = stats?.products ?? 0;
