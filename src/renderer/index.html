@@ -355,6 +355,110 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
+    /* ============================================================
+       Campo de búsqueda — estilo llamativo y coherente
+       ============================================================ */
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 100%;
+      max-width: 22rem;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 0.875rem;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      height: 1.125rem;
+      width: 1.125rem;
+      align-items: center;
+      justify-content: center;
+      color: #6366f1;
+      pointer-events: none;
+      transition: color 180ms ease, transform 180ms ease;
+    }
+
+    .search-icon svg {
+      height: 1.125rem !important;
+      width: 1.125rem !important;
+    }
+
+    .search-input {
+      width: 100%;
+      border-radius: 0.875rem;
+      border: 2px solid #e2e8f0;
+      background-color: #f8fafc;
+      padding: 0.625rem 2.5rem 0.625rem 2.75rem;
+      font-size: 0.875rem;
+      color: #0f172a;
+      outline: none;
+      transition: border-color 180ms ease,
+                  background-color 180ms ease,
+                  box-shadow 180ms ease,
+                  transform 180ms ease;
+    }
+
+    .search-input::placeholder {
+      color: #94a3b8;
+      font-weight: 400;
+    }
+
+    .search-input:hover {
+      border-color: #c7d2fe;
+      background-color: #fff;
+    }
+
+    .search-input:focus {
+      border-color: #6366f1;
+      background-color: #fff;
+      box-shadow: 0 0 0 4px rgb(99 102 241 / 0.15),
+                  0 4px 12px -2px rgb(99 102 241 / 0.15);
+    }
+
+    .search-input:focus + .search-clear,
+    .search-box:focus-within .search-icon {
+      color: #4f46e5;
+    }
+
+    .search-box:focus-within .search-icon {
+      transform: translateY(-50%) scale(1.1);
+    }
+
+    /* Oculta el botón nativo de limpiar en type=search */
+    .search-input::-webkit-search-cancel-button {
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 0.5rem;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      height: 1.75rem;
+      width: 1.75rem;
+      align-items: center;
+      justify-content: center;
+      border-radius: 0.5rem;
+      color: #64748b;
+      background-color: transparent;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+
+    .search-clear:hover {
+      background-color: #eef2ff;
+      color: #4f46e5;
+    }
+
+    .search-clear svg {
+      height: 0.875rem !important;
+      width: 0.875rem !important;
+    }
+
     /* Respeto por preferencias de movimiento reducido */
     @media (prefers-reduced-motion: reduce) {
       .stat-card,
@@ -566,10 +670,32 @@
               <h3 class="font-semibold text-slate-900">Inventario de productos</h3>
               <p class="mt-1 text-xs text-slate-500">Administra y revisa las existencias de tu negocio.</p>
             </div>
-            <label class="relative"><span class="absolute left-3 top-2.5 text-slate-400">⌕</span><input
+            <div class="search-box">
+              <span class="search-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="7"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+              </span>
+              <input
                 id="search-products"
-                class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 sm:w-64"
-                placeholder="Buscar producto..." /></label>
+                type="search"
+                class="search-input"
+                placeholder="Buscar producto, código o categoría..."
+                autocomplete="off"
+                aria-label="Buscar productos" />
+              <button
+                id="search-clear"
+                type="button"
+                class="search-clear hidden"
+                aria-label="Limpiar búsqueda"
+                title="Limpiar búsqueda">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+              </button>
+            </div>
           </div>
           <div class="max-h-[480px] overflow-auto">
             <table class="w-full min-w-[720px] text-left text-sm">

@@ -745,6 +745,14 @@ function init() {
 
   // Buscar productos (con debounce para no congelar la UI con muchos productos)
   let searchTimer = null;
+  const searchClearBtn = $("#search-clear");
+
+  function updateSearchClearVisibility() {
+    const input = $("#search-products");
+    if (!input || !searchClearBtn) return;
+    searchClearBtn.classList.toggle("hidden", input.value.length === 0);
+  }
+
   bind("#search-products", "input", event => {
     const input = event.currentTarget;
     const raw = input.value;
@@ -758,12 +766,26 @@ function init() {
       } catch (_) { /* noop */ }
     }
 
+    updateSearchClearVisibility();
+
     clearTimeout(searchTimer);
     searchTimer = setTimeout(() => {
       currentPage = 1;
       renderProducts();
     }, 200);
   });
+
+  if (searchClearBtn) {
+    searchClearBtn.addEventListener("click", () => {
+      const input = $("#search-products");
+      if (!input) return;
+      input.value = "";
+      updateSearchClearVisibility();
+      input.focus();
+      currentPage = 1;
+      renderProducts();
+    });
+  }
 
   // Ordenar por columna al hacer clic en el encabezado
   // Ciclo: asc -> desc -> volver al orden por defecto (id desc)
