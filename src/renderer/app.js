@@ -1216,30 +1216,10 @@ function init() {
 
   const posCashWrapper = $("#pos-cash-wrapper");
   const posCashReceived = $("#pos-cash-received");
-  const posChange = $("#pos-change");
 
   function posGetTotal() {
     return Array.from(posCartItems.values())
       .reduce((sum, { product, qty }) => sum + Number(product.sale_price) * qty, 0);
-  }
-
-  function posUpdateChange() {
-    if (!posChange) return;
-
-    const total = posGetTotal();
-    const received = Number(posCashReceived?.value) || 0;
-
-    if (received <= 0) {
-      posChange.innerHTML = `Vuelto: <span class="font-semibold text-slate-900">—</span>`;
-      return;
-    }
-
-    const change = received - total;
-    if (change < 0) {
-      posChange.innerHTML = `Falta: <span class="font-semibold text-red-600">${money(Math.abs(change))}</span>`;
-    } else {
-      posChange.innerHTML = `Vuelto: <span class="font-semibold text-emerald-700">${money(change)}</span>`;
-    }
   }
 
   function posSetPaymentMethod(method) {
@@ -1260,17 +1240,11 @@ function init() {
     if (method !== "efectivo" && posCashReceived) {
       posCashReceived.value = "";
     }
-
-    posUpdateChange();
   }
 
   document.querySelectorAll(".pay-method").forEach(btn => {
     btn.addEventListener("click", () => posSetPaymentMethod(btn.dataset.payMethod));
   });
-
-  if (posCashReceived) {
-    posCashReceived.addEventListener("input", posUpdateChange);
-  }
 
   // Inicializa el método por defecto
   posSetPaymentMethod("efectivo");
@@ -1396,8 +1370,6 @@ function init() {
 
     if (posTotal) posTotal.textContent = money(total);
     if (posCheckout) posCheckout.disabled = posCartItems.size === 0;
-
-    posUpdateChange();
   }
 
   function posAddToCart(productId) {
@@ -1521,22 +1493,7 @@ function init() {
       const total = posGetTotal();
       const methodLabel = PAYMENT_LABELS[posPaymentMethod] || "Efectivo";
 
-      // Validación de efectivo: debe alcanzar para cubrir el total
-      let received = 0;
-      let change = 0;
-      if (posPaymentMethod === "efectivo") {
-        received = Number(posCashReceived?.value) || 0;
-        if (received < total) {
-          toast(`El efectivo recibido (${money(received)}) no alcanza para cubrir el total (${money(total)}).`);
-          posCashReceived?.focus();
-          return;
-        }
-        change = received - total;
-      }
-
-      const confirmMessage = posPaymentMethod === "efectivo"
-        ? `¿Confirmar venta por ${money(total)} en ${methodLabel}? Recibido: ${money(received)} · Vuelto: ${money(change)}. Se descontará el stock de ${items.length} producto(s).`
-        : `¿Confirmar venta por ${money(total)} con pago en ${methodLabel}? Se descontará el stock de ${items.length} producto(s).`;
+      const confirmMessage = `¿Confirmar venta por ${money(total)} con pago en ${methodLabel}? Se descontará el stock de ${items.length} producto(s).`;
 
       const confirmed = await confirmDialog(
         confirmMessage,
@@ -1562,14 +1519,10 @@ function init() {
         if (posSearch) posSearch.value = "";
         posRenderResults("");
         if (posCashReceived) posCashReceived.value = "";
-        posUpdateChange();
 
         await refresh();
 
-        const successMessage = posPaymentMethod === "efectivo"
-          ? `Venta registrada por ${money(total)} en ${methodLabel}. Vuelto: ${money(change)}.`
-          : `Venta registrada por ${money(total)} en ${methodLabel}.`;
-        toast(successMessage);
+        toast(`Venta registrada por ${money(total)} en ${methodLabel}.`);
       } catch (error) {
         console.error("[pos] Error al cobrar:", error);
         toast(friendlyError(error));
