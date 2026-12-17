@@ -1506,6 +1506,108 @@
       background-color: var(--accent);
     }
 
+    /* ============================================================
+       Registro de movimientos
+       ============================================================ */
+    #movimientos {
+      background-color: var(--bg-surface) !important;
+      border-color: var(--border-subtle) !important;
+    }
+
+    #movimientos > div:first-child {
+      background-color: var(--bg-surface-alt) !important;
+      border-color: var(--border-subtle) !important;
+    }
+
+    #movimientos-table tr {
+      background-color: var(--row-odd) !important;
+      border-color: var(--border-subtle) !important;
+    }
+
+    #movimientos-table tr:nth-child(even) {
+      background-color: var(--row-even) !important;
+    }
+
+    #movimientos-table tr:hover {
+      background-color: var(--row-hover) !important;
+    }
+
+    #movimientos-table td {
+      color: var(--text-secondary);
+      border-color: var(--border-subtle) !important;
+    }
+
+    #movimientos-table td p.font-semibold,
+    #movimientos-table td.font-semibold {
+      color: var(--text-primary);
+    }
+
+    /* Badges de tipo de movimiento */
+    .mov-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      border-radius: 999px;
+      padding: 0.125rem 0.625rem;
+      font-size: 0.6875rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+
+    .mov-badge-entrada {
+      background-color: var(--success-soft);
+      color: var(--success);
+    }
+
+    .mov-badge-salida {
+      background-color: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    /* Modo oscuro */
+    html.dark #movimientos {
+      background-color: var(--bg-surface) !important;
+      border-color: var(--border-subtle) !important;
+    }
+
+    html.dark #movimientos > div:first-child {
+      background-color: var(--bg-surface-alt) !important;
+      border-color: var(--border-subtle) !important;
+    }
+
+    html.dark #movimientos-table tr {
+      background-color: var(--row-odd) !important;
+    }
+
+    html.dark #movimientos-table tr:nth-child(even) {
+      background-color: var(--row-even) !important;
+    }
+
+    html.dark #movimientos-table tr:hover {
+      background-color: var(--row-hover) !important;
+    }
+
+    html.dark #movimientos-table td {
+      color: #e2e8f0 !important;
+    }
+
+    html.dark #movimientos-table td p.font-semibold,
+    html.dark #movimientos-table td.font-semibold {
+      color: #f8fafc !important;
+    }
+
+    html.dark .mov-badge-entrada {
+      background-color: #064e3b !important;
+      color: #a7f3d0 !important;
+    }
+
+    html.dark .mov-badge-salida {
+      background-color: #7f1d1d !important;
+      color: #fca5a5 !important;
+    }
+
     /* Respeto por preferencias de movimiento reducido */
     @media (prefers-reduced-motion: reduce) {
       .stat-card,
@@ -1575,6 +1677,12 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>
           </span>
           <span class="nav-label truncate">Caja</span>
+        </a>
+        <a class="nav-item" href="#movimientos" data-section="movimientos" title="Registro de movimientos">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-9 4 18 3-9h4"/></svg>
+          </span>
+          <span class="nav-label truncate">Registro de movimientos</span>
         </a>
       </nav>
 
@@ -1831,6 +1939,85 @@
         </section>
         <p class="text-center text-xs text-slate-400">Sistema_Inventario · Versión inicial · Datos almacenados
           localmente</p>
+        </div>
+
+        <!-- ============================================================
+             Vista: Registro de movimientos
+             ============================================================ -->
+        <div id="view-movimientos" class="hidden space-y-7">
+          <section>
+            <p class="text-sm text-slate-500">Historial</p>
+            <h2 class="mt-1 text-2xl font-semibold tracking-tight text-slate-900">Registro de movimientos</h2>
+            <p class="mt-1 text-sm text-slate-500">Entradas y salidas de productos del inventario.</p>
+          </section>
+
+          <section id="movimientos" class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div class="flex flex-col gap-3 border-b border-slate-100 bg-slate-50/60 p-5 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h3 class="font-semibold text-slate-900">Historial de movimientos</h3>
+                <p class="mt-1 text-xs text-slate-500">Cada entrada o salida queda registrada con fecha y detalle.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="mov-filter-type"
+                  class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100">
+                  <option value="">Todos los tipos</option>
+                  <option value="entrada">Entradas</option>
+                  <option value="salida">Salidas</option>
+                </select>
+                <div class="search-box">
+                  <span class="search-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="11" cy="11" r="7"></circle>
+                      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                  </span>
+                  <input
+                    id="mov-search"
+                    type="search"
+                    class="search-input"
+                    placeholder="Buscar producto o motivo..."
+                    autocomplete="off"
+                    aria-label="Buscar movimientos" />
+                </div>
+              </div>
+            </div>
+
+            <div class="max-h-[520px] overflow-auto">
+              <table class="w-full min-w-[720px] text-left text-sm">
+                <thead class="sticky top-0 z-10 bg-slate-800 text-xs uppercase tracking-wide text-slate-100 shadow-sm">
+                  <tr>
+                    <th class="px-5 py-3 font-semibold">Fecha</th>
+                    <th class="px-5 py-3 font-semibold">Producto</th>
+                    <th class="px-5 py-3 font-semibold">Tipo</th>
+                    <th class="px-5 py-3 font-semibold">Cantidad</th>
+                    <th class="px-5 py-3 font-semibold">Motivo</th>
+                  </tr>
+                </thead>
+                <tbody id="movimientos-table" class="divide-y divide-slate-200 bg-white">
+                  <tr>
+                    <td colspan="5" class="px-5 py-12 text-center text-slate-400">
+                      Cargando movimientos...
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="flex flex-col gap-2 border-t border-slate-100 px-5 py-3 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+              <span id="movimientos-count">0 movimientos</span>
+              <div class="flex items-center gap-2">
+                <button id="movimientos-prev"
+                  class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">
+                  ← Anterior
+                </button>
+                <span id="movimientos-page-info" class="min-w-[90px] text-center font-medium text-slate-600">Página 1</span>
+                <button id="movimientos-next"
+                  class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">
+                  Siguiente →
+                </button>
+              </div>
+            </div>
+          </section>
         </div>
 
         <!-- ============================================================

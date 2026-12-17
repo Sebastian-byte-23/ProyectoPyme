@@ -53,6 +53,148 @@ function getTodaySalesTotal() {
     .reduce((sum, sale) => sum + (Number(sale.total) || 0), 0);
 }
 
+// ============================================================
+// Registro de movimientos (entradas y salidas de productos)
+// ============================================================
+const MOVEMENTS_KEY = "inventory.movements";
+const MOVEMENTS_PAGE_SIZE = 25;
+
+let movementsPage = 1;
+
+function loadMovements() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(MOVEMENTS_KEY) || "[]");
+    if (Array.isArray(stored)) return stored;
+  } catch (error) {
+    console.warn("[loadMovements] No se pudo leer localStorage:", error);
+  }
+  return [];
+}
+
+function saveMovements(movements) {
+  try {
+    localStorage.setItem(MOVEMENTS_KEY, JSON.stringify(movements));
+  } catch (error) {
+    console.warn("[saveMovements] No se pudo guardar en localStorage:", error);
+  }
+}
+
+function recordMovement({ productName, type, quantity, unit, reason }) {
+  const movements = loadMovements();
+  movements.push({
+    id: Date.now() + Math.random(),
+    date: new Date().toISOString(),
+    productName: String(productName || "Producto"),
+    type: type === "salida" ? "salida" : "entrada",
+    quantity: Number(quantity) || 0,
+    unit: unit === "kg" ? "kg" : "un.",
+    reason: String(reason || "")
+  });
+  saveMovements(movements);
+}
+
+function formatMovementDate(iso) {
+  try {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "—";
+    return d.toLocaleString("es-CL", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+  } catch (_) {
+    return "—";
+  }
+}
+
+function renderMovements() {
+  const table = $("#movimientos-table");
+  if (!table) return;
+
+  const typeFilter = $("#mov-filter-type")?.value || "";
+  const searchInput = $("#mov-search");
+  const query = (searchInput?.value || "").trim().toLocaleLowerCase("es-CL");
+
+  const all = loadMovements().slice().sort((a, b) => {
+    return new Date(b.date).getTime() - new Date(a.date).getTime();
+  });
+
+  const filtered = all.filter(m => {
+    if (typeFilter && m.type !== typeFilter) return false;
+    if (!query) return true;
+    const haystack = `${m.productName || ""} ${m.reason || ""}`.toLocaleLowerCase("es-CL");
+    return haystack.includes(query);
+  });
+
+  const total = filtered.length;
+  const totalPages = Math.max(1, Math.ceil(total / MOVEMENTS_PAGE_SIZE));
+
+  if (movementsPage > totalPages) movementsPage = totalPages;
+  if (movementsPage < 1) movementsPage = 1;
+
+  const start = (movementsPage - 1) * MOVEMENTS_PAGE_SIZE;
+  const pageItems = filtered.slice(start, start + MOVEMENTS_PAGE_SIZE);
+
+  const countEl = $("#movimientos-count");
+  if (countEl) {
+    countEl.textContent = `${total} ${total === 1 ? "movimiento" : "movimientos"}`;
+  }
+
+  const pageInfo = $("#movimientos-page-info");
+  if (pageInfo) {
+    pageInfo.textContent = total
+      ? `Página ${movementsPage} de ${totalPages}`
+      : "Página 1";
+  }
+
+  const prevBtn = $("#movimientos-prev");
+  const nextBtn = $("#movimientos-next");
+  if (prevBtn) prevBtn.disabled = movementsPage <= 1;
+  if (nextBtn) nextBtn.disabled = movementsPage >= totalPages;
+
+  table.innerHTML = pageItems.length
+    ? pageItems.map(m => {
+        const isEntrada = m.type === "entrada";
+        const badgeClass = isEntrada ? "mov-badge-entrada" : "mov-badge-salida";
+        const sign = isEntrada ? "+" : "−";
+        const qty = Number(m.quantity).toLocaleString("es-CL", { maximumFractionDigits: 3 });
+
+        return `
+          <tr class="transition odd:bg-white even:bg-slate-50 hover:bg-indigo-50">
+            <td class="px-5 py-3 text-xs text-slate-600 whitespace-nowrap">
+              ${escapeHtml(formatMovementDate(m.date))}
+            </td>
+            <td class="px-5 py-3">
+              <p class="font-semibold text-slate-900">${escapeHtml(m.productName)}</p>
+            </td>
+            <td class="px-5 py-3">
+              <span class="mov-badge ${badgeClass}">
+                ${isEntrada ? "▲ Entrada" : "▼ Salida"}
+              </span>
+            </td>
+            <td class="px-5 py-3 font-semibold ${isEntrada ? "text-emerald-700" : "text-red-600"}">
+              ${sign}${qty} <span class="text-xs font-normal text-slate-500">${escapeHtml(m.unit)}</span>
+            </td>
+            <td class="px-5 py-3 text-slate-600">
+              ${escapeHtml(m.reason || "—")}
+            </td>
+          </tr>
+        `;
+      }).join("")
+    : `
+      <tr>
+        <td colspan="5" class="px-5 py-12 text-center">
+          <p class="text-base font-semibold text-slate-700">Sin movimientos registrados</p>
+          <p class="mt-1 text-sm text-slate-500">
+            Los movimientos aparecerán aquí cuando agregues, edites o vendas productos.
+          </p>
+        </td>
+      </tr>
+    `;
+}
+
 function loadCategories() {
   try {
     const stored = JSON.parse(localStorage.getItem(CATEGORIES_KEY) || "[]");
@@ -1149,6 +1291,18 @@ function init() {
 
       try {
         await window.inventoryAPI.deleteProduct(id);
+
+        // Registra salida por eliminación
+        if (Number(product.stock) > 0) {
+          recordMovement({
+            productName: product.name,
+            type: "salida",
+            quantity: Number(product.stock),
+            unit: product.unit,
+            reason: "Producto eliminado"
+          });
+        }
+
         await refresh();
         toast("Producto eliminado correctamente.");
       } catch (error) {
@@ -1178,14 +1332,40 @@ function init() {
 
     try {
       if (editingProductId) {
+        const previous = products.find(p => p.id === editingProductId);
         await window.inventoryAPI.updateProduct(
           editingProductId,
           product
         );
 
+        // Registra movimiento si cambió el stock
+        if (previous) {
+          const diff = Number(product.stock) - Number(previous.stock);
+          if (diff !== 0) {
+            recordMovement({
+              productName: product.name,
+              type: diff > 0 ? "entrada" : "salida",
+              quantity: Math.abs(diff),
+              unit: product.unit,
+              reason: "Ajuste manual (edición)"
+            });
+          }
+        }
+
         toast("Producto actualizado correctamente.");
       } else {
         await window.inventoryAPI.createProduct(product);
+
+        // Registra entrada inicial del producto
+        if (Number(product.stock) > 0) {
+          recordMovement({
+            productName: product.name,
+            type: "entrada",
+            quantity: Number(product.stock),
+            unit: product.unit,
+            reason: "Registro inicial de producto"
+          });
+        }
 
         toast("Producto registrado correctamente.");
       }
@@ -1290,6 +1470,11 @@ function init() {
       viewId: "view-pos",
       title: "Punto de venta",
       breadcrumb: "Punto de venta"
+    },
+    movimientos: {
+      viewId: "view-movimientos",
+      title: "Registro de movimientos",
+      breadcrumb: "Registro de movimientos"
     }
   };
 
@@ -1303,7 +1488,7 @@ function init() {
     const config = VIEWS[sectionId] || VIEWS.resumen;
 
     // Oculta todas las vistas
-    document.querySelectorAll("#view-resumen, #view-inventario, #view-pos").forEach(view => {
+    document.querySelectorAll("#view-resumen, #view-inventario, #view-pos, #view-movimientos").forEach(view => {
       view.classList.add("hidden");
     });
 
@@ -1319,6 +1504,11 @@ function init() {
 
     // Actualiza ítem activo del sidebar
     setActiveSection(sectionId);
+
+    // Si es la vista de movimientos, renderiza la tabla
+    if (sectionId === "movimientos") {
+      renderMovements();
+    }
 
     // Actualiza hash de la URL (sin recargar)
     if (window.location.hash !== `#${sectionId}`) {
@@ -1648,6 +1838,15 @@ function init() {
             ...product,
             stock: newStock
           });
+
+          // Registra la salida por venta
+          recordMovement({
+            productName: product.name,
+            type: "salida",
+            quantity: qty,
+            unit: product.unit,
+            reason: `Venta (${methodLabel})`
+          });
         }
 
         // Registra la venta localmente para reflejarla en "Ventas de hoy"
@@ -1677,6 +1876,47 @@ function init() {
 
   // Render inicial del carrito (vacío)
   posRenderCart();
+
+  // ============================================================
+  // Registro de movimientos: filtros y paginación
+  // ============================================================
+  bind("#mov-filter-type", "change", () => {
+    movementsPage = 1;
+    renderMovements();
+  });
+
+  let movSearchTimer = null;
+  bind("#mov-search", "input", event => {
+    const input = event.currentTarget;
+    const raw = input.value;
+    const capitalized = capitalizeWords(raw);
+
+    if (capitalized !== raw) {
+      const pos = input.selectionStart;
+      input.value = capitalized;
+      try {
+        input.setSelectionRange(pos, pos);
+      } catch (_) { /* noop */ }
+    }
+
+    clearTimeout(movSearchTimer);
+    movSearchTimer = setTimeout(() => {
+      movementsPage = 1;
+      renderMovements();
+    }, 200);
+  });
+
+  bind("#movimientos-prev", "click", () => {
+    if (movementsPage > 1) {
+      movementsPage--;
+      renderMovements();
+    }
+  });
+
+  bind("#movimientos-next", "click", () => {
+    movementsPage++;
+    renderMovements();
+  });
 
   // ============================================================
   // Modo oscuro: toggle + persistencia
