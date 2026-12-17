@@ -177,43 +177,6 @@
             </table>
           </div>
 
-          <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <div
-              class="flex flex-col gap-2 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h3 class="font-semibold text-slate-900">Movimientos de inventario</h3>
-                <p class="mt-1 text-xs text-slate-500">
-                  Historial de entradas y salidas de mercadería.
-                </p>
-              </div>
-              <button id="open-movement-modal"
-                class="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
-                + Registrar movimiento
-              </button>
-            </div>
-
-            <div class="overflow-x-auto">
-              <table class="w-full min-w-[650px] text-left text-sm">
-                <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-                  <tr>
-                    <th class="px-5 py-3 font-medium">Producto</th>
-                    <th class="px-5 py-3 font-medium">Movimiento</th>
-                    <th class="px-5 py-3 font-medium">Cantidad</th>
-                    <th class="px-5 py-3 font-medium">Observación</th>
-                    <th class="px-5 py-3 font-medium">Fecha</th>
-                  </tr>
-                </thead>
-                <tbody id="movements-table" class="divide-y divide-slate-100">
-                  <tr>
-                    <td colspan="5" class="px-5 py-8 text-center text-slate-400">
-                      Cargando movimientos...
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </section>
-
           <div class="flex flex-col gap-2 border-t border-slate-100 px-5 py-3 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
             <span id="products-count">0 productos</span>
             <div class="flex items-center gap-2">
@@ -404,63 +367,6 @@
             </button>
           </div>
         </div>
-      </form>
-    </div>
-  </div>
-
-  <div id="movement-modal"
-    class="fixed inset-0 z-30 hidden items-center justify-center bg-slate-950/40 p-4 backdrop-blur-sm">
-    <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
-
-      <div class="mb-5 flex items-start justify-between">
-        <div>
-          <h3 class="text-lg font-semibold">Movimiento de inventario</h3>
-          <p class="mt-1 text-sm text-slate-500">
-            Registra una entrada o salida de mercadería.
-          </p>
-        </div>
-        <button id="close-movement-modal" class="rounded-lg px-2 py-1 text-xl text-slate-400 hover:bg-slate-100">
-          ×
-        </button>
-      </div>
-
-      <form id="movement-form" class="space-y-4">
-        <label class="field">
-          Producto
-          <select name="product_id" id="movement-product" required>
-            <option value="">Selecciona un producto</option>
-          </select>
-        </label>
-
-        <label class="field">
-          Tipo de movimiento
-          <select name="type" required>
-            <option value="entrada">Entrada de mercadería</option>
-            <option value="salida">Salida de mercadería</option>
-          </select>
-        </label>
-
-        <label class="field">
-          Cantidad
-          <input name="quantity" type="number" min="0.001" step="0.001" required placeholder="Ej. 10" />
-        </label>
-
-        <label class="field">
-          Observación
-          <textarea name="note" rows="3" maxlength="250" placeholder="Ej. Compra a proveedor" class="capitalize"></textarea>
-        </label>
-
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" id="cancel-movement"
-            class="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium hover:bg-slate-50">
-            Cancelar
-          </button>
-          <button type="submit"
-            class="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700">
-            Guardar movimiento
-          </button>
-        </div>
-
       </form>
     </div>
   </div>

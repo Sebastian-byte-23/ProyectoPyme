@@ -108,24 +108,6 @@ function validateProductForm(form) {
   return true;
 }
 
-function validateMovementForm(form) {
-  const productId = form.elements.product_id?.value;
-  const quantity = form.elements.quantity?.value;
-
-  if (!productId) {
-    toast("Debes seleccionar un producto.");
-    form.elements.product_id?.focus();
-    return false;
-  }
-  if (quantity === "" || Number(quantity) <= 0) {
-    toast("La cantidad debe ser mayor a 0.");
-    form.elements.quantity?.focus();
-    return false;
-  }
-
-  return true;
-}
-
 function friendlyError(error) {
   const raw = String(error?.message || error || "").toLowerCase();
 
@@ -276,41 +258,6 @@ function closeModal() {
   modal.classList.add("hidden");
   modal.classList.remove("flex");
   editingProductId = null;
-}
-
-function openMovementModal() {
-  if (products.length === 0) {
-    toast("Primero debes registrar productos.");
-    return;
-  }
-
-  const movementModal = $("#movement-modal");
-  const select = $("#movement-product");
-
-  if (!movementModal || !select) {
-    console.error("[openMovementModal] No se encontró el modal o el select.");
-    return;
-  }
-
-  select.innerHTML = `
-    <option value="">Selecciona un producto</option>
-    ${products.map(product => `
-      <option value="${product.id}">
-        ${escapeHtml(product.name)} (${product.unit === "kg" ? "kg" : "unidad"})
-      </option>
-    `).join("")}
-  `;
-
-  movementModal.classList.remove("hidden");
-  movementModal.classList.add("flex");
-}
-
-function closeMovementModal() {
-  const movementModal = $("#movement-modal");
-  if (!movementModal) return;
-
-  movementModal.classList.add("hidden");
-  movementModal.classList.remove("flex");
 }
 
 function renderProducts() {
@@ -475,64 +422,6 @@ function renderProducts() {
     `;
 }
 
-function renderMovements(movements) {
-  const table = $("#movements-table");
-
-  if (!movements.length) {
-    table.innerHTML = `
-      <tr>
-        <td colspan="5" class="px-5 py-8 text-center text-slate-400">
-          Todavía no hay movimientos registrados.
-        </td>
-      </tr>
-    `;
-    return;
-  }
-
-  table.innerHTML = movements.map(movement => {
-    const isEntry = movement.movement_type === "entrada";
-
-    const date = new Date(
-      movement.created_at.replace(" ", "T") + "Z"
-    );
-
-    const formattedDate = Number.isNaN(date.getTime())
-      ? movement.created_at
-      : date.toLocaleString("es-CL");
-
-    return `
-      <tr class="hover:bg-slate-50">
-        <td class="px-5 py-4 font-medium">
-          ${escapeHtml(movement.product_name)}
-        </td>
-
-        <td class="px-5 py-4">
-          <span class="rounded-full px-2.5 py-1 text-xs font-medium ${
-            isEntry
-              ? "bg-emerald-50 text-emerald-700"
-              : "bg-red-50 text-red-700"
-          }">
-            ${isEntry ? "Entrada" : "Salida"}
-          </span>
-        </td>
-
-        <td class="px-5 py-4 font-medium">
-          ${Number(movement.quantity).toLocaleString("es-CL")}
-          ${movement.unit === "kg" ? "kg" : "un."}
-        </td>
-
-        <td class="px-5 py-4 text-slate-500">
-          ${escapeHtml(movement.note || "—")}
-        </td>
-
-        <td class="px-5 py-4 text-xs text-slate-500">
-          ${escapeHtml(formattedDate)}
-        </td>
-      </tr>
-    `;
-  }).join("");
-}
-
 async function refresh() {
   try {
     if (!window.inventoryAPI) {
@@ -540,17 +429,15 @@ async function refresh() {
       return;
     }
 
-    const [loadedProducts, stats, movements] = await Promise.all([
+    const [loadedProducts, stats] = await Promise.all([
       window.inventoryAPI.getProducts(),
-      window.inventoryAPI.getDashboardStats(),
-      window.inventoryAPI.getStockMovements()
+      window.inventoryAPI.getDashboardStats()
     ]);
 
     console.log("[refresh] typeof loadedProducts:", typeof loadedProducts);
     console.log("[refresh] loadedProducts (JSON):", JSON.stringify(loadedProducts));
     console.log("[refresh] loadedProducts?.length:", loadedProducts?.length);
     console.log("[refresh] Stats:", stats);
-    console.log("[refresh] Movimientos:", movements);
 
     // Acepta array directo o { data: [...] } / { products: [...] }
     let list = loadedProducts;
@@ -587,7 +474,6 @@ async function refresh() {
     if ($("#stat-sales")) $("#stat-sales").textContent = money(stats?.todaySales ?? 0);
 
     renderProducts();
-    renderMovements(Array.isArray(movements) ? movements : []);
 
   } catch (error) {
     console.error("[refresh] Error:", error);
@@ -713,10 +599,6 @@ function init() {
   // Cerrar ventanas
   bind("#close-product-modal", "click", closeModal);
   bind("#cancel-product", "click", closeModal);
-
-  bind("#open-movement-modal", "click", openMovementModal);
-  bind("#close-movement-modal", "click", closeMovementModal);
-  bind("#cancel-movement", "click", closeMovementModal);
 
   // Buscar productos (con debounce para no congelar la UI con muchos productos)
   let searchTimer = null;
@@ -992,41 +874,6 @@ function init() {
 
       closeModal();
       await refresh();
-
-    } catch (error) {
-      console.error(error);
-      toast(friendlyError(error));
-    }
-  });
-
-  // Registrar entrada o salida
-  bind("#movement-form", "submit", async event => {
-    event.preventDefault();
-
-    if (!validateMovementForm(event.currentTarget)) return;
-
-    const form = new FormData(event.currentTarget);
-
-    const movement = {
-      product_id: Number(form.get("product_id")),
-      type: form.get("type"),
-      quantity: Number(form.get("quantity")),
-      note: capitalizeWords(form.get("note"))
-    };
-
-    try {
-      await window.inventoryAPI.createStockMovement(movement);
-
-      event.currentTarget.reset();
-      closeMovementModal();
-
-      await refresh();
-
-      toast(
-        movement.type === "entrada"
-          ? "Entrada registrada correctamente."
-          : "Salida registrada correctamente."
-      );
 
     } catch (error) {
       console.error(error);
