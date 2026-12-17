@@ -1314,8 +1314,8 @@
             </svg>
           </button>
           <div>
-            <p class="text-xs text-slate-500">Gestión del negocio / <span class="text-slate-700">Resumen</span></p>
-            <h1 class="mt-1 text-xl font-semibold tracking-tight">Panel principal</h1>
+            <p class="text-xs text-slate-500">Gestión del negocio / <span id="breadcrumb-section" class="text-slate-700">Resumen</span></p>
+            <h1 id="page-title" class="mt-1 text-xl font-semibold tracking-tight">Panel principal</h1>
           </div>
         </div>
         <div class="flex items-center gap-3">
@@ -1338,6 +1338,10 @@
       </header>
 
       <div class="mx-auto max-w-7xl space-y-7 p-6 lg:p-9">
+        <!-- ============================================================
+             Vista: Resumen (panel principal)
+             ============================================================ -->
+        <div id="view-resumen" class="space-y-7">
         <section id="resumen">
           <p class="text-sm text-slate-500">Bienvenido</p>
           <h2 class="mt-1 text-2xl font-semibold tracking-tight text-slate-900">Resumen de tu negocio</h2>
@@ -1508,6 +1512,74 @@
         </section>
         <p class="text-center text-xs text-slate-400">Sistema_Inventario · Versión inicial · Datos almacenados
           localmente</p>
+        </div>
+
+        <!-- ============================================================
+             Vista: Punto de venta
+             ============================================================ -->
+        <div id="view-pos" class="hidden space-y-7">
+          <section>
+            <p class="text-sm text-slate-500">Ventas</p>
+            <h2 class="mt-1 text-2xl font-semibold tracking-tight text-slate-900">Punto de venta</h2>
+            <p class="mt-1 text-sm text-slate-500">Registra ventas de forma rápida y sencilla.</p>
+          </section>
+
+          <section class="grid gap-4 lg:grid-cols-3">
+            <!-- Panel de búsqueda y productos -->
+            <div class="lg:col-span-2 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <div class="border-b border-slate-100 p-5">
+                <h3 class="font-semibold text-slate-900">Buscar productos</h3>
+                <p class="mt-1 text-xs text-slate-500">Escanea un código o busca por nombre.</p>
+                <div class="search-box mt-3 max-w-none">
+                  <span class="search-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="11" cy="11" r="7"></circle>
+                      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                  </span>
+                  <input
+                    id="pos-search"
+                    type="search"
+                    class="search-input"
+                    placeholder="Buscar producto o escanear código..."
+                    autocomplete="off"
+                    aria-label="Buscar productos para vender" />
+                </div>
+              </div>
+              <div id="pos-results" class="max-h-[420px] overflow-auto p-3">
+                <p class="px-2 py-8 text-center text-sm text-slate-500">
+                  Escribe o escanea un producto para comenzar la venta.
+                </p>
+              </div>
+            </div>
+
+            <!-- Panel del carrito -->
+            <div class="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <div class="border-b border-slate-100 p-5">
+                <h3 class="font-semibold text-slate-900">Carrito</h3>
+                <p class="mt-1 text-xs text-slate-500">Productos agregados a la venta.</p>
+              </div>
+              <div id="pos-cart" class="flex-1 overflow-auto p-3">
+                <p class="px-2 py-8 text-center text-sm text-slate-500">
+                  El carrito está vacío.
+                </p>
+              </div>
+              <div class="border-t border-slate-100 bg-slate-50/60 p-5">
+                <div class="flex items-center justify-between text-sm">
+                  <span class="text-slate-600">Total</span>
+                  <span id="pos-total" class="text-2xl font-semibold tracking-tight text-slate-900">$0</span>
+                </div>
+                <button
+                  id="pos-checkout"
+                  type="button"
+                  disabled
+                  class="mt-4 w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-40">
+                  Cobrar
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
       </div>
     </main>
   </div>

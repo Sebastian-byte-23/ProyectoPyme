@@ -1119,8 +1119,29 @@ function init() {
     sidebarOverlay.addEventListener("click", closeSidebarMobile);
   }
 
-  // Marcar ítem activo según sección visible
+  // ============================================================
+  // Navegación entre vistas (router simple)
+  // ============================================================
   const navItems = Array.from(document.querySelectorAll(".nav-item[data-section]"));
+
+  // Mapa de secciones -> vista + título + breadcrumb
+  const VIEWS = {
+    resumen: {
+      viewId: "view-resumen",
+      title: "Panel principal",
+      breadcrumb: "Resumen"
+    },
+    inventario: {
+      viewId: "view-resumen",
+      title: "Panel principal",
+      breadcrumb: "Inventario"
+    },
+    pos: {
+      viewId: "view-pos",
+      title: "Punto de venta",
+      breadcrumb: "Punto de venta"
+    }
+  };
 
   function setActiveSection(sectionId) {
     navItems.forEach(item => {
@@ -1128,9 +1149,39 @@ function init() {
     });
   }
 
+  function showView(sectionId) {
+    const config = VIEWS[sectionId] || VIEWS.resumen;
+
+    // Oculta todas las vistas
+    document.querySelectorAll("#view-resumen, #view-pos").forEach(view => {
+      view.classList.add("hidden");
+    });
+
+    // Muestra la vista correspondiente
+    const target = document.getElementById(config.viewId);
+    if (target) target.classList.remove("hidden");
+
+    // Actualiza header
+    const titleEl = $("#page-title");
+    const breadcrumbEl = $("#breadcrumb-section");
+    if (titleEl) titleEl.textContent = config.title;
+    if (breadcrumbEl) breadcrumbEl.textContent = config.breadcrumb;
+
+    // Actualiza ítem activo del sidebar
+    setActiveSection(sectionId);
+
+    // Actualiza hash de la URL (sin recargar)
+    if (window.location.hash !== `#${sectionId}`) {
+      history.replaceState(null, "", `#${sectionId}`);
+    }
+  }
+
   navItems.forEach(item => {
-    item.addEventListener("click", () => {
-      setActiveSection(item.dataset.section);
+    item.addEventListener("click", event => {
+      event.preventDefault();
+      const sectionId = item.dataset.section;
+      showView(sectionId);
+
       // En móvil, cerrar el drawer al navegar
       if (window.matchMedia("(max-width: 47.99rem)").matches) {
         closeSidebarMobile();
@@ -1138,30 +1189,9 @@ function init() {
     });
   });
 
-  // IntersectionObserver para resaltar la sección visible
-  // Optimizado: usa un solo observer y evita re-renders innecesarios
-  if ("IntersectionObserver" in window && navItems.length) {
-    const sections = navItems
-      .map(item => document.getElementById(item.dataset.section))
-      .filter(Boolean);
-
-    if (sections.length) {
-      let currentActive = null;
-      const observer = new IntersectionObserver(
-        entries => {
-          const visible = entries
-            .filter(e => e.isIntersecting)
-            .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-          if (visible && visible.target.id !== currentActive) {
-            currentActive = visible.target.id;
-            setActiveSection(currentActive);
-          }
-        },
-        { rootMargin: "-30% 0px -60% 0px", threshold: [0, 0.25, 0.5, 1] }
-      );
-      sections.forEach(section => observer.observe(section));
-    }
-  }
+  // Aplica la vista inicial según el hash de la URL
+  const initialSection = (window.location.hash || "#resumen").replace("#", "");
+  showView(VIEWS[initialSection] ? initialSection : "resumen");
 
   // ============================================================
   // Modo oscuro: toggle + persistencia
