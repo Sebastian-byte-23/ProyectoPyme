@@ -1837,12 +1837,37 @@
       border: 1px solid var(--border-subtle);
       background-color: var(--bg-surface);
       box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.08);
-      transition: border-color 180ms ease, box-shadow 180ms ease;
+      transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+      animation: reportCardIn 260ms ease-out both;
     }
 
     .report-card:hover {
       border-color: var(--accent);
       box-shadow: 0 4px 12px -2px rgb(79 70 229 / 0.15);
+      transform: translateY(-1px);
+    }
+
+    @keyframes reportCardIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Contenedor de reportes: separación consistente entre tarjetas */
+    #reports-content {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    #reports-content > section {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    #reports-content > section.grid {
+      display: grid;
+      gap: 1.25rem;
     }
 
     .report-card-title {
@@ -2194,7 +2219,8 @@
       .skeleton,
       #products-table tr,
       .sidebar,
-      .nav-item {
+      .nav-item,
+      .report-card {
         animation: none !important;
         transition: none !important;
       }

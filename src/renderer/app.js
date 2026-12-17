@@ -1264,6 +1264,8 @@ async function refresh() {
         typeof window.renderReports === "function") {
       window.renderReports();
     }
+    // Notifica a reportes que los productos cambiaron (por si la vista no está visible aún)
+    window.dispatchEvent(new CustomEvent("reports:refresh"));
 
     // Actualiza el contenido de los paneles de detalle de las stat-cards
     updateStatDetails(stats, todaySalesTotal);
@@ -1936,7 +1938,10 @@ function init() {
       // Asegura que los productos estén cargados para los reportes
       window.__reportsProducts = products;
       if (typeof window.renderReports === "function") {
-        window.renderReports();
+        // Pequeño delay para que el DOM de la vista esté visible antes de renderizar
+        requestAnimationFrame(() => {
+          window.renderReports();
+        });
       }
     }
 

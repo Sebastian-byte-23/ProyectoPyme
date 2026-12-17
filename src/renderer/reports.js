@@ -521,12 +521,26 @@
     const container = document.getElementById("reports-content");
     if (!container) return;
 
+    // Si aún no hay productos cargados, mostrar mensaje de carga
+    const products = getProducts();
+    if (!products.length) {
+      container.innerHTML = `
+        <div class="report-card p-10 text-center">
+          <p class="text-base font-semibold text-slate-700">Aún no hay productos para analizar</p>
+          <p class="mt-1 text-sm text-slate-500">
+            Agrega productos al inventario para ver los reportes y gráficos.
+          </p>
+        </div>
+      `;
+      return;
+    }
+
     const data = computeReportData();
     const { kpis } = data;
 
     container.innerHTML = `
       <!-- Gráficos principales -->
-      <section class="grid gap-4 lg:grid-cols-2">
+      <section class="grid gap-5 lg:grid-cols-2">
         <article class="report-card p-5">
           <h3 class="report-card-title">Productos por categoría</h3>
           <p class="report-card-subtitle">Cantidad de productos registrados en cada categoría.</p>
@@ -601,7 +615,7 @@
       </section>
 
       <!-- Top productos + clientes con deuda -->
-      <section class="grid gap-4 lg:grid-cols-2">
+      <section class="grid gap-5 lg:grid-cols-2">
         <article class="report-card p-5">
           <h3 class="report-card-title">Top 5 productos por valor en stock</h3>
           <p class="report-card-subtitle">
@@ -659,6 +673,10 @@
   // ---------- Interactividad: hover, tooltip y click ----------
   function attachChartInteractivity(container) {
     if (!container) return;
+
+    // Evita duplicar listeners: si ya está enlazado, no volver a agregar
+    if (container.dataset.reportsBound === "1") return;
+    container.dataset.reportsBound = "1";
 
     // Hover: muestra tooltip y resalta el elemento
     container.addEventListener("mousemove", event => {
@@ -860,4 +878,12 @@
 
   // Expone la función para que app.js la invoque al mostrar la vista
   window.renderReports = renderReports;
+
+  // Re-renderiza automáticamente cuando cambian los productos
+  window.addEventListener("reports:refresh", () => {
+    const view = document.getElementById("view-reportes");
+    if (view && !view.classList.contains("hidden")) {
+      renderReports();
+    }
+  });
 })();
