@@ -1194,6 +1194,290 @@ function init() {
   showView(VIEWS[initialSection] ? initialSection : "resumen");
 
   // ============================================================
+  // Punto de venta (POS): búsqueda, carrito y cobro
+  // ============================================================
+  const posSearch = $("#pos-search");
+  const posResults = $("#pos-results");
+  const posCart = $("#pos-cart");
+  const posTotal = $("#pos-total");
+  const posCheckout = $("#pos-checkout");
+
+  // Carrito: Map<productId, { product, qty }>
+  const posCartItems = new Map();
+
+  function posRenderResults(query) {
+    if (!posResults) return;
+
+    const q = (query || "").trim().toLocaleLowerCase("es-CL");
+
+    if (!q) {
+      posResults.innerHTML = `
+        <p class="px-2 py-8 text-center text-sm text-slate-500">
+          Escribe o escanea un producto para comenzar la venta.
+        </p>
+      `;
+      return;
+    }
+
+    const matches = products
+      .filter(p => {
+        const haystack = `${p.name || ""} ${p.barcode || ""} ${p.category || ""}`
+          .toLocaleLowerCase("es-CL");
+        return haystack.includes(q);
+      })
+      .slice(0, 30);
+
+    if (!matches.length) {
+      posResults.innerHTML = `
+        <p class="px-2 py-8 text-center text-sm text-slate-500">
+          No se encontraron productos para "<span class="font-semibold">${escapeHtml(query)}</span>".
+        </p>
+      `;
+      return;
+    }
+
+    posResults.innerHTML = matches.map(p => {
+      const stock = Number(p.stock) || 0;
+      const outOfStock = stock <= 0;
+      const unit = p.unit === "kg" ? "kg" : "un.";
+
+      return `
+        <button
+          type="button"
+          data-pos-add="${p.id}"
+          ${outOfStock ? "disabled" : ""}
+          class="mb-2 flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-left transition hover:border-indigo-400 hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-50">
+          <div class="min-w-0">
+            <p class="truncate font-semibold text-slate-900">${escapeHtml(p.name)}</p>
+            <p class="mt-0.5 text-xs text-slate-500">
+              ${escapeHtml(p.barcode || "Sin código")} · ${escapeHtml(p.category || "")}
+            </p>
+          </div>
+          <div class="shrink-0 text-right">
+            <p class="font-semibold text-slate-900">${money(p.sale_price)}</p>
+            <p class="mt-0.5 text-xs ${outOfStock ? "text-red-600" : "text-slate-500"}">
+              ${outOfStock ? "Sin stock" : `Stock: ${stock.toLocaleString("es-CL", { maximumFractionDigits: 3 })} ${unit}`}
+            </p>
+          </div>
+        </button>
+      `;
+    }).join("");
+  }
+
+  function posRenderCart() {
+    if (!posCart) return;
+
+    if (posCartItems.size === 0) {
+      posCart.innerHTML = `
+        <p class="px-2 py-8 text-center text-sm text-slate-500">
+          El carrito está vacío.
+        </p>
+      `;
+    } else {
+      posCart.innerHTML = Array.from(posCartItems.values()).map(({ product, qty }) => {
+        const unit = product.unit === "kg" ? "kg" : "un.";
+        const subtotal = Number(product.sale_price) * qty;
+
+        return `
+          <div class="mb-2 rounded-xl border border-slate-200 bg-white p-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p class="truncate text-sm font-semibold text-slate-900">${escapeHtml(product.name)}</p>
+                <p class="mt-0.5 text-xs text-slate-500">${money(product.sale_price)} / ${unit}</p>
+              </div>
+              <button
+                type="button"
+                data-pos-remove="${product.id}"
+                class="shrink-0 rounded-lg px-2 py-1 text-xs font-semibold text-red-600 transition hover:bg-red-50"
+                aria-label="Quitar del carrito"
+                title="Quitar del carrito">×</button>
+            </div>
+            <div class="mt-2 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1">
+                <button
+                  type="button"
+                  data-pos-dec="${product.id}"
+                  class="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-300 bg-white text-sm font-bold text-slate-700 transition hover:bg-slate-100"
+                  aria-label="Disminuir cantidad">−</button>
+                <input
+                  type="number"
+                  min="0"
+                  step="${product.unit === "kg" ? "0.1" : "1"}"
+                  value="${qty}"
+                  data-pos-qty="${product.id}"
+                  class="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-center text-sm font-semibold text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100" />
+                <button
+                  type="button"
+                  data-pos-inc="${product.id}"
+                  class="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-300 bg-white text-sm font-bold text-slate-700 transition hover:bg-slate-100"
+                  aria-label="Aumentar cantidad">+</button>
+              </div>
+              <p class="text-sm font-semibold text-slate-900">${money(subtotal)}</p>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    const total = Array.from(posCartItems.values())
+      .reduce((sum, { product, qty }) => sum + Number(product.sale_price) * qty, 0);
+
+    if (posTotal) posTotal.textContent = money(total);
+    if (posCheckout) posCheckout.disabled = posCartItems.size === 0;
+  }
+
+  function posAddToCart(productId) {
+    const product = products.find(p => Number(p.id) === Number(productId));
+    if (!product) return;
+
+    const stock = Number(product.stock) || 0;
+    if (stock <= 0) {
+      toast("Este producto no tiene stock disponible.");
+      return;
+    }
+
+    const existing = posCartItems.get(product.id);
+    const step = product.unit === "kg" ? 0.1 : 1;
+
+    if (existing) {
+      const nextQty = Math.min(existing.qty + step, stock);
+      existing.qty = nextQty;
+    } else {
+      posCartItems.set(product.id, { product, qty: Math.min(step, stock) });
+    }
+
+    posRenderCart();
+  }
+
+  function posSetQty(productId, qty) {
+    const item = posCartItems.get(productId);
+    if (!item) return;
+
+    const stock = Number(item.product.stock) || 0;
+    const parsed = Number(qty);
+
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+      posCartItems.delete(productId);
+    } else {
+      item.qty = Math.min(parsed, stock);
+    }
+
+    posRenderCart();
+  }
+
+  function posRemoveFromCart(productId) {
+    posCartItems.delete(productId);
+    posRenderCart();
+  }
+
+  // Búsqueda en POS (con debounce)
+  let posSearchTimer = null;
+  if (posSearch) {
+    posSearch.addEventListener("input", event => {
+      const value = event.currentTarget.value;
+      clearTimeout(posSearchTimer);
+      posSearchTimer = setTimeout(() => posRenderResults(value), 150);
+    });
+  }
+
+  // Click en resultados -> agregar al carrito
+  if (posResults) {
+    posResults.addEventListener("click", event => {
+      const btn = event.target.closest("button[data-pos-add]");
+      if (!btn || btn.disabled) return;
+      posAddToCart(Number(btn.dataset.posAdd));
+    });
+  }
+
+  // Controles del carrito (delegación de eventos)
+  if (posCart) {
+    posCart.addEventListener("click", event => {
+      const inc = event.target.closest("button[data-pos-inc]");
+      if (inc) {
+        const id = Number(inc.dataset.posInc);
+        const item = posCartItems.get(id);
+        if (item) {
+          const step = item.product.unit === "kg" ? 0.1 : 1;
+          posSetQty(id, item.qty + step);
+        }
+        return;
+      }
+
+      const dec = event.target.closest("button[data-pos-dec]");
+      if (dec) {
+        const id = Number(dec.dataset.posDec);
+        const item = posCartItems.get(id);
+        if (item) {
+          const step = item.product.unit === "kg" ? 0.1 : 1;
+          posSetQty(id, item.qty - step);
+        }
+        return;
+      }
+
+      const remove = event.target.closest("button[data-pos-remove]");
+      if (remove) {
+        posRemoveFromCart(Number(remove.dataset.posRemove));
+      }
+    });
+
+    posCart.addEventListener("change", event => {
+      const input = event.target.closest("input[data-pos-qty]");
+      if (!input) return;
+      posSetQty(Number(input.dataset.posQty), input.value);
+    });
+  }
+
+  // Cobrar: descuenta stock y refresca
+  if (posCheckout) {
+    posCheckout.addEventListener("click", async () => {
+      if (posCartItems.size === 0) return;
+
+      const items = Array.from(posCartItems.values());
+      const total = items.reduce(
+        (sum, { product, qty }) => sum + Number(product.sale_price) * qty,
+        0
+      );
+
+      const confirmed = await confirmDialog(
+        `¿Confirmar venta por ${money(total)}? Se descontará el stock de ${items.length} producto(s).`,
+        { title: "Confirmar venta", acceptText: "Cobrar" }
+      );
+      if (!confirmed) return;
+
+      posCheckout.disabled = true;
+      const originalText = posCheckout.textContent;
+      posCheckout.textContent = "Procesando...";
+
+      try {
+        for (const { product, qty } of items) {
+          const newStock = Math.max(0, Number(product.stock) - qty);
+          await window.inventoryAPI.updateProduct(product.id, {
+            ...product,
+            stock: newStock
+          });
+        }
+
+        posCartItems.clear();
+        posRenderCart();
+        if (posSearch) posSearch.value = "";
+        posRenderResults("");
+
+        await refresh();
+        toast(`Venta registrada por ${money(total)}.`);
+      } catch (error) {
+        console.error("[pos] Error al cobrar:", error);
+        toast(friendlyError(error));
+      } finally {
+        posCheckout.textContent = originalText;
+        posCheckout.disabled = posCartItems.size === 0;
+      }
+    });
+  }
+
+  // Render inicial del carrito (vacío)
+  posRenderCart();
+
+  // ============================================================
   // Modo oscuro: toggle + persistencia
   // ============================================================
   const THEME_KEY = "inventory.theme";
