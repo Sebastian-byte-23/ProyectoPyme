@@ -1347,7 +1347,7 @@ function init() {
               type: diff > 0 ? "entrada" : "salida",
               quantity: Math.abs(diff),
               unit: product.unit,
-              reason: "Ajuste manual (edición)"
+              reason: "Editar producto"
             });
           }
         }
@@ -1363,7 +1363,7 @@ function init() {
             type: "entrada",
             quantity: Number(product.stock),
             unit: product.unit,
-            reason: "Registro inicial de producto"
+            reason: "Registro de producto"
           });
         }
 
