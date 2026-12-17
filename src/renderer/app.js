@@ -1955,43 +1955,6 @@ function init() {
     renderMovements();
   });
 
-  // Borrar todos los movimientos
-  bind("#delete-all-movements", "click", async event => {
-    const all = loadMovements();
-    if (!all.length) {
-      toast("No hay movimientos para borrar.");
-      return;
-    }
-
-    const confirmed = await confirmDialog(
-      `¿Estás seguro de eliminar TODOS los movimientos (${all.length})? Esta acción no se puede deshacer.`,
-      { title: "Borrar todos los movimientos", acceptText: "Borrar todos" }
-    );
-    if (!confirmed) return;
-
-    const button = event.currentTarget;
-    if (button.disabled) return;
-
-    button.disabled = true;
-    button.classList.add("opacity-60", "cursor-not-allowed");
-    const originalText = button.textContent;
-    button.textContent = "Borrando...";
-
-    try {
-      saveMovements([]);
-      movementsPage = 1;
-      renderMovements();
-      toast("Historial de movimientos eliminado.");
-    } catch (error) {
-      console.error("[movements] Error al borrar:", error);
-      toast("No se pudieron borrar los movimientos.");
-    } finally {
-      button.disabled = false;
-      button.classList.remove("opacity-60", "cursor-not-allowed");
-      button.textContent = originalText;
-    }
-  });
-
   // ============================================================
   // Modo oscuro: toggle + persistencia
   // ============================================================
