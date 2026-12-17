@@ -70,6 +70,12 @@ function escapeHtml(value) {
   })[char]);
 }
 
+function capitalizeWords(value) {
+  return String(value ?? "")
+    .toLowerCase()
+    .replace(/(^|\s|\/|-)(\p{L})/gu, (_, sep, letter) => sep + letter.toUpperCase());
+}
+
 function openModal(product = null) {
   const modal = $("#product-modal");
   const form = $("#product-form");
@@ -473,7 +479,7 @@ function init() {
 
     if (!input || !select || !wrapper) return;
 
-    const name = input.value.trim();
+    const name = capitalizeWords(input.value.trim());
 
     if (!name) {
       toast("Escribe un nombre para la categoría.");
@@ -540,6 +546,9 @@ function init() {
     const form = new FormData(event.currentTarget);
     const product = Object.fromEntries(form.entries());
 
+    product.name = capitalizeWords(product.name);
+    product.category = capitalizeWords(product.category);
+
     for (const field of [
       "cost_price", "sale_price", "stock", "min_stock"
     ]) {
@@ -578,7 +587,7 @@ function init() {
       product_id: Number(form.get("product_id")),
       type: form.get("type"),
       quantity: Number(form.get("quantity")),
-      note: form.get("note")
+      note: capitalizeWords(form.get("note"))
     };
 
     try {

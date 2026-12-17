@@ -209,7 +209,7 @@
               <span class="text-sm font-semibold text-slate-800">Nombre del producto <span class="text-red-600">*</span></span>
               <input id="product-name" name="name" required maxlength="120" autocomplete="off"
                 placeholder="Ej. Arroz grado 1"
-                class="rounded-xl border-2 border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-indigo-600 focus:ring-2 focus:ring-indigo-200" />
+                class="capitalize rounded-xl border-2 border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-indigo-600 focus:ring-2 focus:ring-indigo-200" />
             </label>
 
             <label class="field" for="product-barcode">
@@ -241,7 +241,7 @@
               <div id="new-category-wrapper" class="mt-2 hidden gap-2">
                 <input id="new-category-input" type="text" maxlength="60"
                   placeholder="Nombre de la nueva categoría"
-                  class="flex-1 rounded-xl border-2 border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-indigo-600 focus:ring-2 focus:ring-indigo-200" />
+                  class="capitalize flex-1 rounded-xl border-2 border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-indigo-600 focus:ring-2 focus:ring-indigo-200" />
                 <button type="button" id="save-new-category"
                   class="shrink-0 rounded-xl bg-indigo-600 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700">
                   Guardar
@@ -372,7 +372,7 @@
 
         <label class="field">
           Observación
-          <textarea name="note" rows="3" maxlength="250" placeholder="Ej. Compra a proveedor"></textarea>
+          <textarea name="note" rows="3" maxlength="250" placeholder="Ej. Compra a proveedor" class="capitalize"></textarea>
         </label>
 
         <div class="flex justify-end gap-2 pt-2">
