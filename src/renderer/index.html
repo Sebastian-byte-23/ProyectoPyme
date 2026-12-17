@@ -487,32 +487,10 @@
       </header>
 
       <div class="mx-auto max-w-7xl space-y-7 p-6 lg:p-9">
-        <section id="resumen" class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            <p class="text-sm text-slate-500">Bienvenido</p>
-            <h2 class="mt-1 text-2xl font-semibold tracking-tight text-slate-900">Resumen de tu negocio</h2>
-            <p class="mt-1 text-sm text-slate-500">Aquí tienes una vista rápida del estado de tu inventario.</p>
-          </div>
-          <div class="flex items-center gap-2">
-            <label class="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm">
-              <span class="text-xs font-medium text-slate-500">Cantidad</span>
-              <input id="seed-count" type="number" min="1" step="1" value="40"
-                class="w-16 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-center text-sm font-semibold text-slate-900 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100" />
-            </label>
-            <button id="seed-products"
-              class="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
-              title="Genera productos de prueba automáticamente">
-              Generar productos de prueba
-            </button>
-            <button id="delete-all-products"
-              class="rounded-xl border border-red-300 bg-white px-4 py-2.5 text-sm font-semibold text-red-600 shadow-sm transition hover:bg-red-50"
-              title="Elimina todos los productos del inventario">
-              Borrar todos
-            </button>
-            <button id="open-product-modal"
-              class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700">＋
-              Agregar producto</button>
-          </div>
+        <section id="resumen">
+          <p class="text-sm text-slate-500">Bienvenido</p>
+          <h2 class="mt-1 text-2xl font-semibold tracking-tight text-slate-900">Resumen de tu negocio</h2>
+          <p class="mt-1 text-sm text-slate-500">Aquí tienes una vista rápida del estado de tu inventario.</p>
         </section>
 
         <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-live="polite">
@@ -559,6 +537,30 @@
         </section>
 
         <section id="inventario" class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <!-- Barra de acciones: cantidad + generar + borrar + agregar -->
+          <div class="flex flex-col gap-3 border-b border-slate-100 bg-slate-50/60 p-5 lg:flex-row lg:items-center lg:justify-between">
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm">
+                <span class="text-xs font-medium text-slate-500">Cantidad</span>
+                <input id="seed-count" type="number" min="1" step="1" value="40"
+                  class="w-16 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-center text-sm font-semibold text-slate-900 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100" />
+              </label>
+              <button id="seed-products"
+                class="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+                title="Genera productos de prueba automáticamente">
+                Generar productos de prueba
+              </button>
+              <button id="delete-all-products"
+                class="rounded-xl border border-red-300 bg-white px-4 py-2.5 text-sm font-semibold text-red-600 shadow-sm transition hover:bg-red-50"
+                title="Elimina todos los productos del inventario">
+                Borrar todos
+              </button>
+            </div>
+            <button id="open-product-modal"
+              class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700">＋
+              Agregar producto</button>
+          </div>
+
           <div class="flex flex-col gap-3 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h3 class="font-semibold text-slate-900">Inventario de productos</h3>
