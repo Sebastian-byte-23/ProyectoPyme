@@ -479,11 +479,18 @@ async function refresh() {
       window.inventoryAPI.getStockMovements()
     ]);
 
-    console.log("[refresh] Productos recibidos:", loadedProducts);
+    console.log("[refresh] typeof loadedProducts:", typeof loadedProducts);
+    console.log("[refresh] loadedProducts:", loadedProducts);
+    console.log("[refresh] loadedProducts?.length:", loadedProducts?.length);
     console.log("[refresh] Stats:", stats);
     console.log("[refresh] Movimientos:", movements);
 
-    products = Array.isArray(loadedProducts) ? loadedProducts : [];
+    // Acepta array directo o { data: [...] } / { products: [...] }
+    let list = loadedProducts;
+    if (list && !Array.isArray(list)) {
+      list = list.data || list.products || list.rows || [];
+    }
+    products = Array.isArray(list) ? list : [];
 
     if ($("#stat-products")) $("#stat-products").textContent = stats?.products ?? 0;
     if ($("#stat-low-stock")) $("#stat-low-stock").textContent = stats?.lowStock ?? 0;
@@ -792,8 +799,20 @@ function init() {
     }
   });
 
-  // Carga inicial
-  refresh();
+  // Carga inicial: espera a que inventoryAPI esté disponible
+  let attempts = 0;
+  const tryRefresh = () => {
+    if (window.inventoryAPI) {
+      refresh();
+    } else if (attempts < 20) {
+      attempts++;
+      console.warn(`[init] inventoryAPI aún no disponible, reintento ${attempts}...`);
+      setTimeout(tryRefresh, 150);
+    } else {
+      console.error("[init] inventoryAPI nunca estuvo disponible.");
+    }
+  };
+  tryRefresh();
 }
 
 console.log("[app.js] Script cargado. readyState =", document.readyState);
