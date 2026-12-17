@@ -730,6 +730,170 @@
     .bg-indigo-600 { background-color: var(--accent) !important; }
     .hover\:bg-indigo-700:hover { background-color: var(--accent-hover) !important; }
 
+    /* ============================================================
+       Botones — contraste en modo oscuro y feedback al pinchar
+       ============================================================ */
+    /* Feedback universal al hacer clic */
+    button:not(:disabled):active,
+    .nav-item:active {
+      transform: scale(0.97);
+      transition: transform 80ms ease;
+    }
+
+    /* Botones secundarios (blancos con borde) en modo oscuro */
+    html.dark button.bg-white,
+    html.dark a.bg-white {
+      background-color: var(--bg-elevated) !important;
+      color: var(--text-primary) !important;
+      border-color: var(--border-strong) !important;
+    }
+
+    html.dark button.bg-white:hover,
+    html.dark a.bg-white:hover {
+      background-color: #334155 !important;
+      border-color: var(--accent) !important;
+      color: #fff !important;
+    }
+
+    html.dark button.bg-white:active,
+    html.dark a.bg-white:active {
+      background-color: var(--accent) !important;
+      border-color: var(--accent) !important;
+      color: #fff !important;
+    }
+
+    /* Botón "Borrar todos" (rojo) en modo oscuro */
+    html.dark button.border-red-300 {
+      background-color: #3f1d1d !important;
+      color: #fca5a5 !important;
+      border-color: #7f1d1d !important;
+    }
+
+    html.dark button.border-red-300:hover {
+      background-color: #7f1d1d !important;
+      color: #fff !important;
+      border-color: #dc2626 !important;
+    }
+
+    html.dark button.border-red-300:active {
+      background-color: #dc2626 !important;
+      color: #fff !important;
+    }
+
+    /* Botón "Nueva categoría" (indigo suave) en modo oscuro */
+    html.dark button.border-indigo-300 {
+      background-color: #1e1b4b !important;
+      color: #a5b4fc !important;
+      border-color: #4338ca !important;
+    }
+
+    html.dark button.border-indigo-300:hover {
+      background-color: #312e81 !important;
+      color: #fff !important;
+      border-color: #6366f1 !important;
+    }
+
+    /* Botones primarios (indigo) en modo oscuro */
+    html.dark button.bg-indigo-600 {
+      background-color: #6366f1 !important;
+      color: #fff !important;
+    }
+
+    html.dark button.bg-indigo-600:hover {
+      background-color: #818cf8 !important;
+    }
+
+    html.dark button.bg-indigo-600:active {
+      background-color: #4f46e5 !important;
+    }
+
+    /* Botón "Eliminar" (rojo primario) en modo oscuro */
+    html.dark button.bg-red-600 {
+      background-color: #dc2626 !important;
+      color: #fff !important;
+    }
+
+    html.dark button.bg-red-600:hover {
+      background-color: #ef4444 !important;
+    }
+
+    html.dark button.bg-red-600:active {
+      background-color: #b91c1c !important;
+    }
+
+    /* Botones de acción en la tabla (Editar / Eliminar) */
+    html.dark #products-table button[data-action="edit"] {
+      background-color: #1e293b !important;
+      color: #e2e8f0 !important;
+      border-color: #334155 !important;
+    }
+
+    html.dark #products-table button[data-action="edit"]:hover {
+      background-color: #6366f1 !important;
+      color: #fff !important;
+      border-color: #6366f1 !important;
+    }
+
+    html.dark #products-table button[data-action="delete"] {
+      background-color: #3f1d1d !important;
+      color: #fca5a5 !important;
+      border-color: #7f1d1d !important;
+    }
+
+    html.dark #products-table button[data-action="delete"]:hover {
+      background-color: #dc2626 !important;
+      color: #fff !important;
+      border-color: #dc2626 !important;
+    }
+
+    /* Botones de paginación en modo oscuro */
+    html.dark #products-prev,
+    html.dark #products-next {
+      background-color: var(--bg-elevated) !important;
+      color: var(--text-primary) !important;
+      border-color: var(--border-strong) !important;
+    }
+
+    html.dark #products-prev:hover:not(:disabled),
+    html.dark #products-next:hover:not(:disabled) {
+      background-color: var(--accent) !important;
+      color: #fff !important;
+      border-color: var(--accent) !important;
+    }
+
+    /* Botón de cerrar modal (×) en modo oscuro */
+    html.dark #close-product-modal:hover {
+      background-color: #334155 !important;
+      color: #fff !important;
+    }
+
+    /* Botones de tipo de venta (unidad/kg) en modo oscuro */
+    html.dark .unit-option {
+      background-color: var(--bg-elevated) !important;
+      border-color: var(--border-strong) !important;
+    }
+
+    html.dark .unit-option:hover {
+      border-color: var(--accent) !important;
+    }
+
+    html.dark .unit-option[aria-checked="true"] {
+      background-color: #1e1b4b !important;
+      border-color: #6366f1 !important;
+    }
+
+    /* Botón de tema en modo oscuro */
+    html.dark .theme-toggle {
+      background-color: var(--bg-elevated) !important;
+      border-color: var(--border-strong) !important;
+      color: #fbbf24 !important;
+    }
+
+    html.dark .theme-toggle:hover {
+      background-color: #334155 !important;
+      border-color: #fbbf24 !important;
+    }
+
     /* Badges de estado */
     .bg-emerald-100 { background-color: var(--success-soft) !important; }
     .text-emerald-800 { color: var(--success) !important; }
