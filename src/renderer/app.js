@@ -108,9 +108,39 @@ function openModal(product = null) {
   modal.classList.remove("hidden");
   modal.classList.add("flex");
 
+  updateMargin();
+  updateStockUnit();
+
   if (form.elements.name) {
     form.elements.name.focus();
+    form.elements.name.select();
   }
+}
+
+function updateMargin() {
+  const cost = Number($("#product-cost")?.value) || 0;
+  const sale = Number($("#product-sale")?.value) || 0;
+  const el = $("#product-margin");
+  if (!el) return;
+
+  if (sale <= 0 || cost <= 0) {
+    el.innerHTML = `Margen de ganancia: <span class="font-medium text-slate-700">—</span>`;
+    return;
+  }
+
+  const profit = sale - cost;
+  const pct = (profit / cost) * 100;
+  const color = profit >= 0 ? "text-emerald-600" : "text-red-600";
+
+  el.innerHTML = `Margen de ganancia: <span class="font-medium ${color}">${money(profit)} (${pct.toFixed(1)}%)</span>`;
+}
+
+function updateStockUnit() {
+  const unit = $("#product-unit")?.value === "kg" ? "kg" : "un.";
+  const a = $("#product-stock-unit");
+  const b = $("#product-min-stock-unit");
+  if (a) a.textContent = unit;
+  if (b) b.textContent = unit;
 }
 
 function closeModal() {
@@ -371,6 +401,48 @@ function init() {
 
   // Buscar productos
   bind("#search-products", "input", renderProducts);
+
+  // Actualizar margen y unidad en vivo
+  bind("#product-cost", "input", updateMargin);
+  bind("#product-sale", "input", updateMargin);
+  bind("#product-unit", "change", updateStockUnit);
+
+  // Enter avanza al siguiente campo (no envía el form)
+  bind("#product-form", "keydown", event => {
+    if (event.key === "Enter" && !event.ctrlKey && !event.metaKey) {
+      const target = event.target;
+      if (target.tagName === "INPUT" || target.tagName === "SELECT") {
+        event.preventDefault();
+        const focusables = Array.from(
+          event.currentTarget.querySelectorAll(
+            "input:not([type=hidden]), select, textarea, button[type=submit]"
+          )
+        ).filter(el => !el.disabled && el.offsetParent !== null);
+        const idx = focusables.indexOf(target);
+        if (idx >= 0 && idx < focusables.length - 1) {
+          focusables[idx + 1].focus();
+        }
+      }
+    }
+  });
+
+  // Ctrl+Enter guarda desde cualquier campo
+  bind("#product-form", "keydown", event => {
+    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      event.currentTarget.requestSubmit();
+    }
+  });
+
+  // Esc cierra el modal de producto
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      const modal = $("#product-modal");
+      if (modal && !modal.classList.contains("hidden")) {
+        closeModal();
+      }
+    }
+  });
 
   // Categorías: mostrar/ocultar input de nueva categoría
   bind("#toggle-new-category", "click", () => {

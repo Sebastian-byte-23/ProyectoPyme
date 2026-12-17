@@ -182,43 +182,50 @@
   </div>
 
   <div id="product-modal"
-    class="fixed inset-0 z-20 hidden items-center justify-center bg-slate-950/40 p-4 backdrop-blur-sm">
-    <div class="w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-2xl">
-      <div class="flex items-start justify-between border-b border-slate-100 px-6 py-5">
-        <div>
-          <h3 id="product-modal-title" class="text-lg font-semibold text-slate-900">Agregar producto</h3>
-          <p class="mt-1 text-sm text-slate-500">Completa los datos para incorporarlo al inventario.</p>
+    class="fixed inset-0 z-20 hidden items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm"
+    role="dialog" aria-modal="true" aria-labelledby="product-modal-title">
+    <div class="w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-slate-900/5">
+      <div class="flex items-start justify-between border-b border-slate-100 bg-gradient-to-r from-indigo-50/60 to-white px-6 py-5">
+        <div class="flex items-start gap-3">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
+            <span class="text-lg">＋</span>
+          </div>
+          <div>
+            <h3 id="product-modal-title" class="text-lg font-semibold text-slate-900">Agregar producto</h3>
+            <p class="mt-0.5 text-sm text-slate-500">Completa los datos para incorporarlo al inventario.</p>
+          </div>
         </div>
-        <button id="close-product-modal" type="button"
+        <button id="close-product-modal" type="button" aria-label="Cerrar"
           class="rounded-lg px-2 py-1 text-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-600">×</button>
       </div>
 
-      <form id="product-form" class="max-h-[75vh] space-y-6 overflow-y-auto px-6 py-5">
+      <form id="product-form" class="max-h-[75vh] space-y-5 overflow-y-auto px-6 py-5" novalidate>
 
         <!-- Información básica -->
         <div>
           <p class="mb-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Información básica</p>
           <div class="grid gap-4 sm:grid-cols-2">
-            <label class="field sm:col-span-2">
-              Nombre del producto
-              <input name="name" required maxlength="120" placeholder="Ej. Arroz grado 1" />
+            <label class="field sm:col-span-2" for="product-name">
+              Nombre del producto <span class="text-red-500">*</span>
+              <input id="product-name" name="name" required maxlength="120" autocomplete="off"
+                placeholder="Ej. Arroz grado 1" />
             </label>
 
-            <label class="field">
+            <label class="field" for="product-barcode">
               Código de barras
-              <input name="barcode" placeholder="Escanea o escribe" />
+              <input id="product-barcode" name="barcode" autocomplete="off" placeholder="Escanea o escribe" />
             </label>
 
-            <label class="field">
+            <label class="field" for="product-unit">
               Tipo de venta
-              <select name="unit">
+              <select id="product-unit" name="unit">
                 <option value="unidad">Por unidad</option>
                 <option value="kg">Por kilo</option>
               </select>
             </label>
 
             <div class="field sm:col-span-2">
-              Categoría
+              <label for="product-category">Categoría <span class="text-red-500">*</span></label>
               <div class="flex gap-2">
                 <select name="category" id="product-category" class="flex-1" required>
                   <option value="">Selecciona una categoría</option>
@@ -249,41 +256,70 @@
         <div>
           <p class="mb-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Precios</p>
           <div class="grid gap-4 sm:grid-cols-2">
-            <label class="field">
-              Precio de costo ($)
-              <input name="cost_price" type="number" min="0" step="1" inputmode="numeric" value="0" required />
+            <label class="field" for="product-cost">
+              Precio de costo <span class="text-red-500">*</span>
+              <div class="relative">
+                <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">$</span>
+                <input id="product-cost" name="cost_price" type="number" min="0" step="1" inputmode="numeric"
+                  value="0" required class="pl-7" />
+              </div>
             </label>
-            <label class="field">
-              Precio de venta ($)
-              <input name="sale_price" type="number" min="0" step="1" inputmode="numeric" value="0" required />
+            <label class="field" for="product-sale">
+              Precio de venta <span class="text-red-500">*</span>
+              <div class="relative">
+                <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">$</span>
+                <input id="product-sale" name="sale_price" type="number" min="0" step="1" inputmode="numeric"
+                  value="0" required class="pl-7" />
+              </div>
             </label>
           </div>
+          <p id="product-margin" class="mt-2 text-xs text-slate-500">
+            Margen de ganancia: <span class="font-medium text-slate-700">—</span>
+          </p>
         </div>
 
         <!-- Stock -->
         <div>
           <p class="mb-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Stock</p>
           <div class="grid gap-4 sm:grid-cols-2">
-            <label class="field">
-              Stock inicial
-              <input name="stock" type="number" min="0" step="1" inputmode="numeric" value="0" required />
+            <label class="field" for="product-stock">
+              Stock inicial <span class="text-red-500">*</span>
+              <div class="relative">
+                <input id="product-stock" name="stock" type="number" min="0" step="1" inputmode="numeric"
+                  value="0" required class="pr-12" />
+                <span id="product-stock-unit"
+                  class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">un.</span>
+              </div>
             </label>
-            <label class="field">
-              Stock mínimo
-              <input name="min_stock" type="number" min="0" step="1" inputmode="numeric" value="0" required />
+            <label class="field" for="product-min-stock">
+              Stock mínimo <span class="text-red-500">*</span>
+              <div class="relative">
+                <input id="product-min-stock" name="min_stock" type="number" min="0" step="1" inputmode="numeric"
+                  value="0" required class="pr-12" />
+                <span id="product-min-stock-unit"
+                  class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">un.</span>
+              </div>
             </label>
           </div>
         </div>
 
-        <div class="flex justify-end gap-2 border-t border-slate-100 pt-4">
-          <button type="button" id="cancel-product"
-            class="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50">
-            Cancelar
-          </button>
-          <button type="submit"
-            class="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700">
-            Guardar producto
-          </button>
+        <div class="flex items-center justify-between gap-2 border-t border-slate-100 pt-4">
+          <p class="hidden text-xs text-slate-400 sm:block">
+            <kbd class="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[10px]">Ctrl</kbd>
+            +
+            <kbd class="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[10px]">Enter</kbd>
+            para guardar
+          </p>
+          <div class="flex gap-2">
+            <button type="button" id="cancel-product"
+              class="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50">
+              Cancelar
+            </button>
+            <button type="submit"
+              class="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700">
+              Guardar producto
+            </button>
+          </div>
         </div>
       </form>
     </div>
