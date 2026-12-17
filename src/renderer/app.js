@@ -573,9 +573,14 @@ function init() {
     const originalText = button.textContent;
     button.textContent = "Generando...";
 
-    toast("Generando productos de prueba...");
+    const countInput = $("#seed-count");
+    let count = Number(countInput?.value);
+    if (!Number.isFinite(count) || count < 1) count = 1;
+    if (count > 500) count = 500;
+
+    toast(`Generando ${count} productos de prueba...`);
     try {
-      const result = await window.seedProducts(40);
+      const result = await window.seedProducts(count);
       if (result?.busy) {
         toast("Ya hay una generación en curso, espera un momento.");
       } else {
