@@ -647,7 +647,7 @@ function init() {
     const name = capitalizeWords(input.value.trim());
 
     if (!name) {
-      showCategoryError("Escribe un nombre para la categoría.");
+      toast("Escribe un nombre para la categoría.");
       input.focus();
       return;
     }
@@ -655,7 +655,7 @@ function init() {
     const categories = loadCategories();
 
     if (categories.some(cat => cat.toLowerCase() === name.toLowerCase())) {
-      showCategoryError("Esa categoría ya existe.");
+      toast("Esa categoría ya existe.");
       input.focus();
       return;
     }
