@@ -927,6 +927,115 @@ function init() {
     }
   });
 
+  // ============================================================
+  // Sidebar: colapsar/expandir, drawer móvil y sección activa
+  // ============================================================
+  const SIDEBAR_KEY = "inventory.sidebar.collapsed";
+
+  const sidebar = $("#sidebar");
+  const sidebarToggle = $("#sidebar-toggle");
+  const sidebarOpen = $("#sidebar-open");
+  const sidebarOverlay = $("#sidebar-overlay");
+
+  function applySidebarCollapsed(collapsed) {
+    if (!sidebar) return;
+    sidebar.classList.toggle("is-collapsed", collapsed);
+    if (sidebarToggle) {
+      sidebarToggle.setAttribute(
+        "aria-label",
+        collapsed ? "Expandir menú" : "Colapsar menú"
+      );
+      sidebarToggle.setAttribute(
+        "title",
+        collapsed ? "Expandir menú" : "Colapsar menú"
+      );
+    }
+  }
+
+  function loadSidebarCollapsed() {
+    try {
+      return localStorage.getItem(SIDEBAR_KEY) === "1";
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function saveSidebarCollapsed(collapsed) {
+    try {
+      localStorage.setItem(SIDEBAR_KEY, collapsed ? "1" : "0");
+    } catch (_) { /* noop */ }
+  }
+
+  applySidebarCollapsed(loadSidebarCollapsed());
+
+  if (sidebarToggle) {
+    sidebarToggle.addEventListener("click", () => {
+      const collapsed = !sidebar.classList.contains("is-collapsed");
+      applySidebarCollapsed(collapsed);
+      saveSidebarCollapsed(collapsed);
+    });
+  }
+
+  function openSidebarMobile() {
+    if (!sidebar || !sidebarOverlay) return;
+    sidebar.classList.add("is-open");
+    sidebarOverlay.classList.remove("hidden");
+    sidebarOverlay.classList.add("is-visible");
+  }
+
+  function closeSidebarMobile() {
+    if (!sidebar || !sidebarOverlay) return;
+    sidebar.classList.remove("is-open");
+    sidebarOverlay.classList.add("hidden");
+    sidebarOverlay.classList.remove("is-visible");
+  }
+
+  if (sidebarOpen) {
+    sidebarOpen.addEventListener("click", openSidebarMobile);
+  }
+  if (sidebarOverlay) {
+    sidebarOverlay.addEventListener("click", closeSidebarMobile);
+  }
+
+  // Marcar ítem activo según sección visible
+  const navItems = Array.from(document.querySelectorAll(".nav-item[data-section]"));
+
+  function setActiveSection(sectionId) {
+    navItems.forEach(item => {
+      item.classList.toggle("active", item.dataset.section === sectionId);
+    });
+  }
+
+  navItems.forEach(item => {
+    item.addEventListener("click", () => {
+      setActiveSection(item.dataset.section);
+      // En móvil, cerrar el drawer al navegar
+      if (window.matchMedia("(max-width: 47.99rem)").matches) {
+        closeSidebarMobile();
+      }
+    });
+  });
+
+  // IntersectionObserver para resaltar la sección visible
+  if ("IntersectionObserver" in window && navItems.length) {
+    const sections = navItems
+      .map(item => document.getElementById(item.dataset.section))
+      .filter(Boolean);
+
+    if (sections.length) {
+      const observer = new IntersectionObserver(
+        entries => {
+          const visible = entries
+            .filter(e => e.isIntersecting)
+            .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+          if (visible) setActiveSection(visible.target.id);
+        },
+        { rootMargin: "-30% 0px -60% 0px", threshold: [0, 0.25, 0.5, 1] }
+      );
+      sections.forEach(section => observer.observe(section));
+    }
+  }
+
   // Carga inicial: espera a que inventoryAPI esté disponible
   let attempts = 0;
   const tryRefresh = () => {

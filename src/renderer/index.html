@@ -10,55 +10,109 @@
 
 <body class="min-h-screen bg-slate-50 font-sans text-slate-800">
   <div class="flex min-h-screen">
-    <aside class="hidden w-64 shrink-0 flex-col bg-slate-950 px-4 py-6 text-white md:flex">
-      <!-- Marca -->
-      <div class="mb-8 flex items-center gap-3 px-2">
-        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-700 text-lg font-bold shadow-lg shadow-indigo-900/40">S</div>
-        <div class="min-w-0">
-          <p class="truncate font-semibold tracking-tight">Sistema_Inventario</p>
-          <p class="truncate text-xs text-slate-400">Gestión comercial</p>
+    <!-- Overlay para móvil -->
+    <div id="sidebar-overlay" class="sidebar-overlay hidden"></div>
+
+    <aside id="sidebar" class="sidebar" aria-label="Navegación principal">
+      <!-- Marca + botón colapsar -->
+      <div class="sidebar-header">
+        <div class="sidebar-brand">
+          <div class="sidebar-logo">S</div>
+          <div class="sidebar-brand-text">
+            <p class="truncate font-semibold tracking-tight">Sistema_Inventario</p>
+            <p class="truncate text-xs text-slate-400">Gestión comercial</p>
+          </div>
         </div>
+        <button id="sidebar-toggle" type="button" class="sidebar-toggle" aria-label="Colapsar menú" title="Colapsar menú">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </button>
       </div>
 
       <!-- Navegación principal -->
-      <p class="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[.18em] text-slate-500">Principal</p>
-      <nav class="space-y-1">
-        <a class="nav-item active" href="#"><span class="nav-icon">▦</span><span class="truncate">Resumen</span></a>
-        <a class="nav-item" href="#inventario"><span class="nav-icon">▤</span><span class="truncate">Inventario</span></a>
-        <a class="nav-item" href="#"><span class="nav-icon">▣</span><span class="truncate">Punto de venta</span></a>
-        <a class="nav-item" href="#"><span class="nav-icon">♙</span><span class="truncate">Clientes y fiados</span></a>
-        <a class="nav-item" href="#"><span class="nav-icon">▧</span><span class="truncate">Caja</span></a>
+      <p class="sidebar-section-title">Principal</p>
+      <nav class="sidebar-nav">
+        <a class="nav-item active" href="#resumen" data-section="resumen" title="Resumen">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          </span>
+          <span class="nav-label truncate">Resumen</span>
+        </a>
+        <a class="nav-item" href="#inventario" data-section="inventario" title="Inventario">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg>
+          </span>
+          <span class="nav-label truncate">Inventario</span>
+        </a>
+        <a class="nav-item" href="#pos" data-section="pos" title="Punto de venta">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20h10"/><path d="M12 16v4"/></svg>
+          </span>
+          <span class="nav-label truncate">Punto de venta</span>
+        </a>
+        <a class="nav-item" href="#clientes" data-section="clientes" title="Clientes y fiados">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </span>
+          <span class="nav-label truncate">Clientes y fiados</span>
+        </a>
+        <a class="nav-item" href="#caja" data-section="caja" title="Caja">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>
+          </span>
+          <span class="nav-label truncate">Caja</span>
+        </a>
       </nav>
 
       <!-- Separador -->
-      <div class="my-6 border-t border-slate-800"></div>
+      <div class="sidebar-divider"></div>
 
       <!-- Administración -->
-      <p class="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[.18em] text-slate-500">Administración</p>
-      <nav class="space-y-1">
-        <a class="nav-item" href="#"><span class="nav-icon">▥</span><span class="truncate">Reportes</span></a>
-        <a class="nav-item" href="#"><span class="nav-icon">⚙</span><span class="truncate">Configuración</span></a>
+      <p class="sidebar-section-title">Administración</p>
+      <nav class="sidebar-nav">
+        <a class="nav-item" href="#reportes" data-section="reportes" title="Reportes">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+          </span>
+          <span class="nav-label truncate">Reportes</span>
+        </a>
+        <a class="nav-item" href="#configuracion" data-section="configuracion" title="Configuración">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </span>
+          <span class="nav-label truncate">Configuración</span>
+        </a>
       </nav>
 
       <!-- Estado del sistema -->
-      <div class="mt-auto rounded-2xl border border-slate-800 bg-slate-900 p-4">
+      <div class="sidebar-status">
         <div class="flex items-center gap-2">
           <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-500/15 text-xs text-emerald-400">●</span>
-          <p class="text-sm font-medium">Sistema local</p>
+          <p class="text-sm font-medium sidebar-status-title">Sistema local</p>
         </div>
-        <p class="mt-2 text-xs leading-5 text-slate-400">Tus datos se guardan en este computador.</p>
+        <p class="mt-2 text-xs leading-5 text-slate-400 sidebar-status-text">Tus datos se guardan en este computador.</p>
         <div class="mt-3 flex items-center gap-2 rounded-lg bg-slate-950/60 px-2.5 py-1.5 text-xs text-emerald-400">
           <span class="h-2 w-2 shrink-0 rounded-full bg-emerald-400"></span>
-          <span class="truncate">Base de datos disponible</span>
+          <span class="truncate sidebar-status-text">Base de datos disponible</span>
         </div>
       </div>
     </aside>
 
     <main class="min-w-0 flex-1">
       <header class="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4 lg:px-9">
-        <div>
-          <p class="text-xs text-slate-500">Gestión del negocio / <span class="text-slate-700">Resumen</span></p>
-          <h1 class="mt-1 text-xl font-semibold tracking-tight">Panel principal</h1>
+        <div class="flex items-center gap-3">
+          <button id="sidebar-open" type="button" class="sidebar-open-btn md:hidden" aria-label="Abrir menú" title="Abrir menú">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+          <div>
+            <p class="text-xs text-slate-500">Gestión del negocio / <span class="text-slate-700">Resumen</span></p>
+            <h1 class="mt-1 text-xl font-semibold tracking-tight">Panel principal</h1>
+          </div>
         </div>
         <div class="flex items-center gap-3">
           <span
@@ -71,7 +125,7 @@
       </header>
 
       <div class="mx-auto max-w-7xl space-y-7 p-6 lg:p-9">
-        <section class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <section id="resumen" class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <p class="text-sm text-slate-500">Bienvenido</p>
             <h2 class="mt-1 text-2xl font-semibold tracking-tight text-slate-900">Resumen de tu negocio</h2>
