@@ -300,6 +300,106 @@ function init() {
   // Buscar productos
   bind("#search-products", "input", renderProducts);
 
+  // Editar y eliminar productos
+  bind("#products-table", "click", async event => {
+    const button = event.target.closest("button[data-action]");
+
+    if (!button) return;
+
+    const id = Number(button.dataset.id);
+    const product = products.find(item => item.id === id);
+
+    if (!product) return;
+
+    if (button.dataset.action === "edit") {
+      openModal(product);
+      return;
+    }
+
+    if (button.dataset.action === "delete") {
+      const confirmed = confirm(
+        `¿Estás seguro de eliminar "${product.name}"?`
+      );
+
+      if (!confirmed) return;
+
+      try {
+        await window.inventoryAPI.deleteProduct(id);
+        await refresh();
+        toast("Producto eliminado correctamente.");
+      } catch (error) {
+        toast(error.message || "No se pudo eliminar el producto.");
+      }
+    }
+  });
+
+  // Guardar o actualizar producto
+  bind("#product-form", "submit", async event => {
+    event.preventDefault();
+
+    const form = new FormData(event.currentTarget);
+    const product = Object.fromEntries(form.entries());
+
+    for (const field of [
+      "cost_price", "sale_price", "stock", "min_stock"
+    ]) {
+      product[field] = Number(product[field]);
+    }
+
+    try {
+      if (editingProductId) {
+        await window.inventoryAPI.updateProduct(
+          editingProductId,
+          product
+        );
+
+        toast("Producto actualizado correctamente.");
+      } else {
+        await window.inventoryAPI.createProduct(product);
+
+        toast("Producto registrado correctamente.");
+      }
+
+      closeModal();
+      await refresh();
+
+    } catch (error) {
+      toast(error.message || "No se pudo guardar el producto.");
+    }
+  });
+
+  // Registrar entrada o salida
+  bind("#movement-form", "submit", async event => {
+    event.preventDefault();
+
+    const form = new FormData(event.currentTarget);
+
+    const movement = {
+      product_id: Number(form.get("product_id")),
+      type: form.get("type"),
+      quantity: Number(form.get("quantity")),
+      note: form.get("note")
+    };
+
+    try {
+      await window.inventoryAPI.createStockMovement(movement);
+
+      event.currentTarget.reset();
+      closeMovementModal();
+
+      await refresh();
+
+      toast(
+        movement.type === "entrada"
+          ? "Entrada registrada correctamente."
+          : "Salida registrada correctamente."
+      );
+
+    } catch (error) {
+      toast(error.message || "No se pudo registrar el movimiento.");
+    }
+  });
+
   // Carga inicial
   refresh();
 }
@@ -309,103 +409,3 @@ if (document.readyState === "loading") {
 } else {
   init();
 }
-
-// Editar y eliminar productos
-$("#products-table").addEventListener("click", async event => {
-  const button = event.target.closest("button[data-action]");
-
-  if (!button) return;
-
-  const id = Number(button.dataset.id);
-  const product = products.find(item => item.id === id);
-
-  if (!product) return;
-
-  if (button.dataset.action === "edit") {
-    openModal(product);
-    return;
-  }
-
-  if (button.dataset.action === "delete") {
-    const confirmed = confirm(
-      `¿Estás seguro de eliminar "${product.name}"?`
-    );
-
-    if (!confirmed) return;
-
-    try {
-      await window.inventoryAPI.deleteProduct(id);
-      await refresh();
-      toast("Producto eliminado correctamente.");
-    } catch (error) {
-      toast(error.message || "No se pudo eliminar el producto.");
-    }
-  }
-});
-
-// Guardar o actualizar producto
-$("#product-form").addEventListener("submit", async event => {
-  event.preventDefault();
-
-  const form = new FormData(event.currentTarget);
-  const product = Object.fromEntries(form.entries());
-
-  for (const field of [
-    "cost_price", "sale_price", "stock", "min_stock"
-  ]) {
-    product[field] = Number(product[field]);
-  }
-
-  try {
-    if (editingProductId) {
-      await window.inventoryAPI.updateProduct(
-        editingProductId,
-        product
-      );
-
-      toast("Producto actualizado correctamente.");
-    } else {
-      await window.inventoryAPI.createProduct(product);
-
-      toast("Producto registrado correctamente.");
-    }
-
-    closeModal();
-    await refresh();
-
-  } catch (error) {
-    toast(error.message || "No se pudo guardar el producto.");
-  }
-});
-
-// Registrar entrada o salida
-$("#movement-form").addEventListener("submit", async event => {
-  event.preventDefault();
-
-  const form = new FormData(event.currentTarget);
-
-  const movement = {
-    product_id: Number(form.get("product_id")),
-    type: form.get("type"),
-    quantity: Number(form.get("quantity")),
-    note: form.get("note")
-  };
-
-  try {
-    await window.inventoryAPI.createStockMovement(movement);
-
-    event.currentTarget.reset();
-    closeMovementModal();
-
-    await refresh();
-
-    toast(
-      movement.type === "entrada"
-        ? "Entrada registrada correctamente."
-        : "Salida registrada correctamente."
-    );
-
-  } catch (error) {
-    toast(error.message || "No se pudo registrar el movimiento.");
-  }
-});
