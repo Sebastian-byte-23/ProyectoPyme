@@ -304,6 +304,7 @@ function openModal(product = null) {
 
   modal.classList.remove("hidden");
   modal.classList.add("flex");
+  document.body.style.overflow = "hidden";
 
   updateMargin();
 
@@ -370,6 +371,7 @@ function closeModal() {
 
   modal.classList.add("hidden");
   modal.classList.remove("flex");
+  document.body.style.overflow = "";
   editingProductId = null;
 }
 
