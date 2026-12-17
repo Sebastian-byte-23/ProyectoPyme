@@ -1337,8 +1337,8 @@ function init() {
   function posRenderCart() {
     if (!posCart) return;
 
-    // Modo compacto cuando hay muchos ítems para reducir el scroll
-    posCart.classList.toggle("is-compact", posCartItems.size > 4);
+    // Modo compacto cuando hay varios ítems para reducir el scroll
+    posCart.classList.toggle("is-compact", posCartItems.size > 2);
 
     if (posCartItems.size === 0) {
       posCart.innerHTML = `
