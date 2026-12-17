@@ -413,8 +413,11 @@ function confirmDialog(message, { title = "Confirmar acción", acceptText = "Eli
     const acceptBtn = $("#confirm-accept");
     const cancelBtn = $("#confirm-cancel");
 
+    console.log("[confirmDialog] modal:", !!modal, "acceptBtn:", !!acceptBtn, "cancelBtn:", !!cancelBtn);
+
     if (!modal || !acceptBtn || !cancelBtn) {
       // Fallback al confirm nativo si falta el modal
+      console.warn("[confirmDialog] Faltan elementos del modal, usando window.confirm");
       resolve(window.confirm(message));
       return;
     }
@@ -424,6 +427,7 @@ function confirmDialog(message, { title = "Confirmar acción", acceptText = "Eli
     acceptBtn.textContent = acceptText;
 
     const cleanup = (result) => {
+      console.log("[confirmDialog] cleanup con resultado:", result);
       modal.classList.add("hidden");
       modal.classList.remove("flex");
       acceptBtn.removeEventListener("click", onAccept);
@@ -433,8 +437,14 @@ function confirmDialog(message, { title = "Confirmar acción", acceptText = "Eli
       resolve(result);
     };
 
-    const onAccept = () => cleanup(true);
-    const onCancel = () => cleanup(false);
+    const onAccept = () => {
+      console.log("[confirmDialog] onAccept disparado");
+      cleanup(true);
+    };
+    const onCancel = () => {
+      console.log("[confirmDialog] onCancel disparado");
+      cleanup(false);
+    };
     const onBackdrop = (e) => { if (e.target === modal) cleanup(false); };
     const onKey = (e) => { if (e.key === "Escape") cleanup(false); };
 
@@ -445,6 +455,7 @@ function confirmDialog(message, { title = "Confirmar acción", acceptText = "Eli
 
     modal.classList.remove("hidden");
     modal.classList.add("flex");
+    console.log("[confirmDialog] Modal mostrado. Clases:", modal.className);
     acceptBtn.focus();
   });
 }
