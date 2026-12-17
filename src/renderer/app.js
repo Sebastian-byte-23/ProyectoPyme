@@ -195,6 +195,336 @@ function renderMovements() {
     `;
 }
 
+// ============================================================
+// Clientes y fiados (persistencia local)
+// ============================================================
+const CLIENTS_KEY = "inventory.clients";
+const CLIENT_MOVEMENTS_KEY = "inventory.clientMovements";
+const CLIENTS_PAGE_SIZE = 25;
+
+let clientsPage = 1;
+let editingClientId = null;
+
+function loadClients() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(CLIENTS_KEY) || "[]");
+    if (Array.isArray(stored)) return stored;
+  } catch (error) {
+    console.warn("[loadClients] No se pudo leer localStorage:", error);
+  }
+  return [];
+}
+
+function saveClients(clients) {
+  try {
+    localStorage.setItem(CLIENTS_KEY, JSON.stringify(clients));
+  } catch (error) {
+    console.warn("[saveClients] No se pudo guardar en localStorage:", error);
+  }
+}
+
+function loadClientMovements() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(CLIENT_MOVEMENTS_KEY) || "[]");
+    if (Array.isArray(stored)) return stored;
+  } catch (error) {
+    console.warn("[loadClientMovements] No se pudo leer localStorage:", error);
+  }
+  return [];
+}
+
+function saveClientMovements(movements) {
+  try {
+    localStorage.setItem(CLIENT_MOVEMENTS_KEY, JSON.stringify(movements));
+  } catch (error) {
+    console.warn("[saveClientMovements] No se pudo guardar en localStorage:", error);
+  }
+}
+
+function getClientBalance(clientId) {
+  return loadClientMovements()
+    .filter(m => Number(m.clientId) === Number(clientId))
+    .reduce((sum, m) => {
+      const amount = Number(m.amount) || 0;
+      return m.type === "pago" ? sum - amount : sum + amount;
+    }, 0);
+}
+
+function recordClientMovement({ clientId, type, amount, note }) {
+  const movements = loadClientMovements();
+  movements.push({
+    id: Date.now() + Math.random(),
+    clientId: Number(clientId),
+    date: new Date().toISOString(),
+    type: type === "pago" ? "pago" : "fiado",
+    amount: Number(amount) || 0,
+    note: String(note || "")
+  });
+  saveClientMovements(movements);
+}
+
+function formatClientDate(iso) {
+  try {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "—";
+    return d.toLocaleString("es-CL", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+  } catch (_) {
+    return "—";
+  }
+}
+
+function renderClients() {
+  const table = $("#clients-table");
+  if (!table) return;
+
+  const searchInput = $("#client-search");
+  const query = (searchInput?.value || "").trim().toLocaleLowerCase("es-CL");
+
+  const all = loadClients().slice().sort((a, b) => {
+    return String(a.name || "").localeCompare(String(b.name || ""), "es-CL");
+  });
+
+  const filtered = all.filter(c => {
+    if (!query) return true;
+    const haystack = `${c.name || ""} ${c.phone || ""}`.toLocaleLowerCase("es-CL");
+    return haystack.includes(query);
+  });
+
+  const total = filtered.length;
+  const totalPages = Math.max(1, Math.ceil(total / CLIENTS_PAGE_SIZE));
+
+  if (clientsPage > totalPages) clientsPage = totalPages;
+  if (clientsPage < 1) clientsPage = 1;
+
+  const start = (clientsPage - 1) * CLIENTS_PAGE_SIZE;
+  const pageItems = filtered.slice(start, start + CLIENTS_PAGE_SIZE);
+
+  const countEl = $("#clients-count");
+  if (countEl) {
+    countEl.textContent = `${total} ${total === 1 ? "cliente" : "clientes"}`;
+  }
+
+  const pageInfo = $("#clients-page-info");
+  if (pageInfo) {
+    pageInfo.textContent = total
+      ? `Página ${clientsPage} de ${totalPages}`
+      : "Página 1";
+  }
+
+  const prevBtn = $("#clients-prev");
+  const nextBtn = $("#clients-next");
+  if (prevBtn) prevBtn.disabled = clientsPage <= 1;
+  if (nextBtn) nextBtn.disabled = clientsPage >= totalPages;
+
+  table.innerHTML = pageItems.length
+    ? pageItems.map(c => {
+        const balance = getClientBalance(c.id);
+        const hasDebt = balance > 0;
+        const badgeClass = hasDebt
+          ? "bg-amber-100 text-amber-800"
+          : "bg-emerald-100 text-emerald-800";
+
+        return `
+          <tr class="transition odd:bg-white even:bg-slate-50 hover:bg-indigo-50">
+            <td class="px-5 py-3">
+              <p class="font-semibold text-slate-900">${escapeHtml(c.name)}</p>
+              ${c.notes ? `<p class="mt-0.5 text-xs text-slate-500">${escapeHtml(c.notes)}</p>` : ""}
+            </td>
+            <td class="px-5 py-3 text-slate-700">${escapeHtml(c.phone || "—")}</td>
+            <td class="px-5 py-3 font-semibold ${hasDebt ? "text-amber-700" : "text-slate-700"}">
+              ${money(balance)}
+            </td>
+            <td class="px-5 py-3">
+              <span class="inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${badgeClass}">
+                ${hasDebt ? "Con deuda" : "Al día"}
+              </span>
+            </td>
+            <td class="px-5 py-3">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button data-client-action="fiado" data-id="${c.id}"
+                  class="rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-amber-700 hover:bg-amber-50">
+                  Fiar
+                </button>
+                <button data-client-action="pago" data-id="${c.id}"
+                  class="rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-50">
+                  Pago
+                </button>
+                <button data-client-action="history" data-id="${c.id}"
+                  class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+                  Historial
+                </button>
+                <button data-client-action="edit" data-id="${c.id}"
+                  class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+                  Editar
+                </button>
+                <button data-client-action="delete" data-id="${c.id}"
+                  class="rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50">
+                  Eliminar
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("")
+    : `
+      <tr>
+        <td colspan="5" class="px-5 py-12 text-center">
+          <p class="text-base font-semibold text-slate-700">Sin clientes registrados</p>
+          <p class="mt-1 text-sm text-slate-500">
+            Usa el botón <span class="font-semibold text-indigo-600">"Nuevo cliente"</span> para agregar tu primer cliente.
+          </p>
+        </td>
+      </tr>
+    `;
+}
+
+function openClientModal(client = null) {
+  const modal = $("#client-modal");
+  const form = $("#client-form");
+  if (!modal || !form) return;
+
+  form.reset();
+  editingClientId = client ? client.id : null;
+
+  const title = $("#client-modal-title");
+  if (title) title.textContent = client ? "Editar cliente" : "Nuevo cliente";
+
+  if (client) {
+    form.elements.name.value = client.name || "";
+    form.elements.phone.value = client.phone || "";
+    form.elements.notes.value = client.notes || "";
+  }
+
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+  document.body.style.overflow = "hidden";
+
+  if (form.elements.name) {
+    form.elements.name.focus();
+    form.elements.name.select();
+  }
+}
+
+function closeClientModal() {
+  const modal = $("#client-modal");
+  if (!modal) return;
+  modal.classList.add("hidden");
+  modal.classList.remove("flex");
+  document.body.style.overflow = "";
+  editingClientId = null;
+}
+
+function openClientMovementModal(clientId, type) {
+  const modal = $("#client-movement-modal");
+  const form = $("#client-movement-form");
+  if (!modal || !form) return;
+
+  const client = loadClients().find(c => Number(c.id) === Number(clientId));
+  if (!client) {
+    toast("Cliente no encontrado.");
+    return;
+  }
+
+  form.reset();
+  $("#client-movement-client-id").value = client.id;
+  $("#client-movement-type").value = type;
+
+  const title = $("#client-movement-title");
+  const subtitle = $("#client-movement-subtitle");
+  const submit = $("#client-movement-submit");
+
+  if (type === "pago") {
+    if (title) title.textContent = "Registrar pago";
+    if (subtitle) subtitle.textContent = `Cliente: ${client.name} · Saldo actual: ${money(getClientBalance(client.id))}`;
+    if (submit) submit.textContent = "Registrar pago";
+  } else {
+    if (title) title.textContent = "Registrar fiado";
+    if (subtitle) subtitle.textContent = `Cliente: ${client.name} · Saldo actual: ${money(getClientBalance(client.id))}`;
+    if (submit) submit.textContent = "Registrar fiado";
+  }
+
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+  document.body.style.overflow = "hidden";
+
+  const amountInput = $("#client-movement-amount");
+  if (amountInput) {
+    amountInput.focus();
+    amountInput.select();
+  }
+}
+
+function closeClientMovementModal() {
+  const modal = $("#client-movement-modal");
+  if (!modal) return;
+  modal.classList.add("hidden");
+  modal.classList.remove("flex");
+  document.body.style.overflow = "";
+}
+
+function openClientHistoryModal(clientId) {
+  const modal = $("#client-history-modal");
+  const body = $("#client-history-body");
+  if (!modal || !body) return;
+
+  const client = loadClients().find(c => Number(c.id) === Number(clientId));
+  if (!client) {
+    toast("Cliente no encontrado.");
+    return;
+  }
+
+  const title = $("#client-history-title");
+  const subtitle = $("#client-history-subtitle");
+  if (title) title.textContent = `Historial de ${client.name}`;
+  if (subtitle) subtitle.textContent = `Saldo actual: ${money(getClientBalance(client.id))}`;
+
+  const movements = loadClientMovements()
+    .filter(m => Number(m.clientId) === Number(clientId))
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
+  body.innerHTML = movements.length
+    ? movements.map(m => {
+        const isPago = m.type === "pago";
+        const sign = isPago ? "−" : "+";
+        const color = isPago ? "text-emerald-700" : "text-amber-700";
+        const badge = isPago
+          ? `<span class="mov-badge mov-badge-entrada">Pago</span>`
+          : `<span class="mov-badge mov-badge-salida">Fiado</span>`;
+
+        return `
+          <div class="mb-2 flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                ${badge}
+                <span class="text-xs text-slate-500">${escapeHtml(formatClientDate(m.date))}</span>
+              </div>
+              ${m.note ? `<p class="mt-1 text-sm text-slate-700">${escapeHtml(m.note)}</p>` : ""}
+            </div>
+            <p class="shrink-0 text-sm font-semibold ${color}">${sign}${money(m.amount)}</p>
+          </div>
+        `;
+      }).join("")
+    : `<p class="py-8 text-center text-sm text-slate-500">Sin movimientos registrados.</p>`;
+
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+  document.body.style.overflow = "hidden";
+}
+
+function closeClientHistoryModal() {
+  const modal = $("#client-history-modal");
+  if (!modal) return;
+  modal.classList.add("hidden");
+  modal.classList.remove("flex");
+  document.body.style.overflow = "";
+}
+
 function loadCategories() {
   try {
     const stored = JSON.parse(localStorage.getItem(CATEGORIES_KEY) || "[]");
@@ -1205,12 +1535,24 @@ function init() {
     }
   });
 
-  // Esc cierra el modal de producto
+  // Esc cierra el modal de producto y los modales de clientes
   document.addEventListener("keydown", event => {
     if (event.key === "Escape") {
       const modal = $("#product-modal");
       if (modal && !modal.classList.contains("hidden")) {
         closeModal();
+      }
+      const clientModal = $("#client-modal");
+      if (clientModal && !clientModal.classList.contains("hidden")) {
+        closeClientModal();
+      }
+      const clientMovementModal = $("#client-movement-modal");
+      if (clientMovementModal && !clientMovementModal.classList.contains("hidden")) {
+        closeClientMovementModal();
+      }
+      const clientHistoryModal = $("#client-history-modal");
+      if (clientHistoryModal && !clientHistoryModal.classList.contains("hidden")) {
+        closeClientHistoryModal();
       }
     }
   });
@@ -1527,6 +1869,11 @@ function init() {
       viewId: "view-movimientos",
       title: "Registro de movimientos",
       breadcrumb: "Registro de movimientos"
+    },
+    clientes: {
+      viewId: "view-clientes",
+      title: "Clientes y fiados",
+      breadcrumb: "Clientes y fiados"
     }
   };
 
@@ -1540,7 +1887,7 @@ function init() {
     const config = VIEWS[sectionId] || VIEWS.resumen;
 
     // Oculta todas las vistas
-    document.querySelectorAll("#view-resumen, #view-inventario, #view-pos, #view-movimientos").forEach(view => {
+    document.querySelectorAll("#view-resumen, #view-inventario, #view-pos, #view-movimientos, #view-clientes").forEach(view => {
       view.classList.add("hidden");
     });
 
@@ -1560,6 +1907,11 @@ function init() {
     // Si es la vista de movimientos, renderiza la tabla
     if (sectionId === "movimientos") {
       renderMovements();
+    }
+
+    // Si es la vista de clientes, renderiza la tabla
+    if (sectionId === "clientes") {
+      renderClients();
     }
 
     // Actualiza hash de la URL (sin recargar)
@@ -1750,6 +2102,8 @@ function init() {
 
     if (posTotal) posTotal.textContent = money(total);
     if (posCheckout) posCheckout.disabled = posCartItems.size === 0;
+    const posCreditBtn = $("#pos-credit");
+    if (posCreditBtn) posCreditBtn.disabled = posCartItems.size === 0;
   }
 
   function posAddToCart(productId) {
@@ -1926,6 +2280,92 @@ function init() {
     });
   }
 
+  // Fiar: registra la venta como deuda del cliente seleccionado
+  const posCredit = $("#pos-credit");
+  if (posCredit) {
+    posCredit.addEventListener("click", async () => {
+      if (posCartItems.size === 0) return;
+
+      const clients = loadClients();
+      if (!clients.length) {
+        toast("Primero debes registrar al menos un cliente.");
+        return;
+      }
+
+      // Pide seleccionar cliente con un prompt simple (lista numerada)
+      const listado = clients
+        .map((c, i) => `${i + 1}. ${c.name}${c.phone ? ` (${c.phone})` : ""} — Saldo: ${money(getClientBalance(c.id))}`)
+        .join("\n");
+
+      const input = window.prompt(
+        `Selecciona el cliente para fiar (escribe el número):\n\n${listado}`,
+        "1"
+      );
+      if (input === null) return;
+
+      const idx = Number(input) - 1;
+      const client = clients[idx];
+      if (!client) {
+        toast("Selección inválida.");
+        return;
+      }
+
+      const items = Array.from(posCartItems.values());
+      const total = posGetTotal();
+
+      const confirmed = await confirmDialog(
+        `¿Fiar ${money(total)} a ${client.name}? Se descontará el stock de ${items.length} producto(s) y se sumará al saldo del cliente.`,
+        { title: "Confirmar fiado", acceptText: "Fiar" }
+      );
+      if (!confirmed) return;
+
+      posCredit.disabled = true;
+      const originalText = posCredit.textContent;
+      posCredit.textContent = "Procesando...";
+
+      try {
+        for (const { product, qty } of items) {
+          const newStock = Math.max(0, Number(product.stock) - qty);
+          await window.inventoryAPI.updateProduct(product.id, {
+            ...product,
+            stock: newStock
+          });
+
+          recordMovement({
+            productName: product.name,
+            type: "salida",
+            quantity: qty,
+            unit: product.unit,
+            reason: `Fiado a ${client.name}`
+          });
+        }
+
+        recordClientMovement({
+          clientId: client.id,
+          type: "fiado",
+          amount: total,
+          note: `Venta fiada (${items.length} producto${items.length === 1 ? "" : "s"})`
+        });
+
+        posCartItems.clear();
+        posRenderCart();
+        if (posSearch) posSearch.value = "";
+        posRenderResults("");
+
+        await refresh();
+        renderClients();
+
+        toast(`Fiado registrado a ${client.name} por ${money(total)}.`);
+      } catch (error) {
+        console.error("[pos] Error al fiar:", error);
+        toast(friendlyError(error));
+      } finally {
+        posCredit.textContent = originalText;
+        posCredit.disabled = posCartItems.size === 0;
+      }
+    });
+  }
+
   // Render inicial del carrito (vacío)
   posRenderCart();
 
@@ -1969,6 +2409,164 @@ function init() {
     movementsPage++;
     renderMovements();
   });
+
+  // ============================================================
+  // Clientes y fiados: listeners
+  // ============================================================
+  bind("#open-client-modal", "click", () => openClientModal());
+  bind("#close-client-modal", "click", closeClientModal);
+  bind("#cancel-client", "click", closeClientModal);
+
+  bind("#client-form", "submit", event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const name = form.elements.name.value.trim();
+    const phone = form.elements.phone.value.trim();
+    const notes = form.elements.notes.value.trim();
+
+    if (!name) {
+      toast("Debes ingresar el nombre del cliente.");
+      form.elements.name.focus();
+      return;
+    }
+
+    const clients = loadClients();
+
+    if (editingClientId) {
+      const idx = clients.findIndex(c => Number(c.id) === Number(editingClientId));
+      if (idx >= 0) {
+        clients[idx] = { ...clients[idx], name: capitalizeWords(name), phone, notes };
+      }
+      saveClients(clients);
+      toast("Cliente actualizado.");
+    } else {
+      clients.push({
+        id: Date.now(),
+        name: capitalizeWords(name),
+        phone,
+        notes,
+        createdAt: new Date().toISOString()
+      });
+      saveClients(clients);
+      toast("Cliente registrado.");
+    }
+
+    closeClientModal();
+    renderClients();
+  });
+
+  // Búsqueda de clientes
+  let clientSearchTimer = null;
+  bind("#client-search", "input", event => {
+    const input = event.currentTarget;
+    const raw = input.value;
+    const capitalized = capitalizeWords(raw);
+    if (capitalized !== raw) {
+      const pos = input.selectionStart;
+      input.value = capitalized;
+      try { input.setSelectionRange(pos, pos); } catch (_) { /* noop */ }
+    }
+    clearTimeout(clientSearchTimer);
+    clientSearchTimer = setTimeout(() => {
+      clientsPage = 1;
+      renderClients();
+    }, 200);
+  });
+
+  // Paginación de clientes
+  bind("#clients-prev", "click", () => {
+    if (clientsPage > 1) {
+      clientsPage--;
+      renderClients();
+    }
+  });
+  bind("#clients-next", "click", () => {
+    clientsPage++;
+    renderClients();
+  });
+
+  // Acciones de la tabla de clientes
+  bind("#clients-table", "click", async event => {
+    const button = event.target.closest("button[data-client-action]");
+    if (!button) return;
+
+    const id = Number(button.dataset.id);
+    const action = button.dataset.clientAction;
+    const client = loadClients().find(c => Number(c.id) === id);
+    if (!client) return;
+
+    if (action === "edit") {
+      openClientModal(client);
+      return;
+    }
+
+    if (action === "fiado" || action === "pago") {
+      openClientMovementModal(id, action);
+      return;
+    }
+
+    if (action === "history") {
+      openClientHistoryModal(id);
+      return;
+    }
+
+    if (action === "delete") {
+      const balance = getClientBalance(id);
+      const extra = balance > 0
+        ? ` Este cliente tiene un saldo pendiente de ${money(balance)}.`
+        : "";
+      const confirmed = await confirmDialog(
+        `¿Eliminar a "${client.name}"?${extra} Esta acción no se puede deshacer.`,
+        { title: "Eliminar cliente", acceptText: "Eliminar" }
+      );
+      if (!confirmed) return;
+
+      const clients = loadClients().filter(c => Number(c.id) !== id);
+      saveClients(clients);
+
+      // Elimina también los movimientos del cliente
+      const movements = loadClientMovements().filter(m => Number(m.clientId) !== id);
+      saveClientMovements(movements);
+
+      renderClients();
+      toast("Cliente eliminado.");
+    }
+  });
+
+  // Modal de movimiento (fiado/pago)
+  bind("#close-client-movement-modal", "click", closeClientMovementModal);
+  bind("#cancel-client-movement", "click", closeClientMovementModal);
+
+  bind("#client-movement-form", "submit", event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const clientId = Number($("#client-movement-client-id").value);
+    const type = $("#client-movement-type").value;
+    const amount = Number(form.elements.amount.value);
+    const note = form.elements.note.value.trim();
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      toast("El monto debe ser mayor a 0.");
+      form.elements.amount.focus();
+      return;
+    }
+
+    if (type === "pago") {
+      const balance = getClientBalance(clientId);
+      if (amount > balance) {
+        toast(`El pago (${money(amount)}) supera el saldo pendiente (${money(balance)}).`);
+        return;
+      }
+    }
+
+    recordClientMovement({ clientId, type, amount, note });
+    closeClientMovementModal();
+    renderClients();
+    toast(type === "pago" ? "Pago registrado." : "Fiado registrado.");
+  });
+
+  // Modal de historial
+  bind("#close-client-history-modal", "click", closeClientHistoryModal);
 
   // ============================================================
   // Modo oscuro: toggle + persistencia
