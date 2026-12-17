@@ -50,6 +50,30 @@ const money = (value) =>
   }).format(value || 0);
 
 function toast(message) {
+  const productModal = $("#product-modal");
+  const movementModal = $("#movement-modal");
+
+  let container = null;
+
+  if (productModal && !productModal.classList.contains("hidden")) {
+    container = $("#product-modal-alerts");
+  } else if (movementModal && !movementModal.classList.contains("hidden")) {
+    container = $("#movement-modal-alerts");
+  }
+
+  if (container) {
+    const alert = document.createElement("div");
+    alert.className =
+      "pointer-events-auto w-full rounded-lg bg-slate-900 px-3 py-2 text-xs font-medium text-white shadow-lg";
+    alert.textContent = message;
+    container.appendChild(alert);
+
+    setTimeout(() => {
+      alert.remove();
+    }, 3000);
+    return;
+  }
+
   const element = $("#toast");
   element.textContent = message;
   element.classList.remove("hidden");
