@@ -10,32 +10,39 @@
 
 <body class="min-h-screen bg-slate-50 font-sans text-slate-800">
   <div class="flex min-h-screen">
-    <aside class="hidden w-64 shrink-0 flex-col bg-slate-950 px-5 py-6 text-white md:flex">
-      <div class="mb-10 flex items-center gap-3">
-        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500 text-lg font-bold">S</div>
-        <div>
-          <p class="font-semibold tracking-tight">Sistema_Inventario</p>
-          <p class="text-xs text-slate-400">Gestión comercial</p>
+    <aside class="hidden w-64 shrink-0 flex-col bg-slate-950 px-4 py-6 text-white md:flex">
+      <div class="mb-8 flex items-center gap-3 px-2">
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500 text-lg font-bold">S</div>
+        <div class="min-w-0">
+          <p class="truncate font-semibold tracking-tight">Sistema_Inventario</p>
+          <p class="truncate text-xs text-slate-400">Gestión comercial</p>
         </div>
       </div>
-      <p class="mb-3 px-3 text-[10px] font-semibold uppercase tracking-[.18em] text-slate-500">Principal</p>
+
+      <p class="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[.18em] text-slate-500">Principal</p>
       <nav class="space-y-1">
-        <a class="nav-item active" href="#"><span>▦</span> Resumen</a>
-        <a class="nav-item" href="#inventario"><span>▤</span> Inventario</a>
-        <a class="nav-item" href="#"><span>▣</span> Punto de venta</a>
-        <a class="nav-item" href="#"><span>♙</span> Clientes y fiados</a>
-        <a class="nav-item" href="#"><span>▧</span> Caja</a>
+        <a class="nav-item active" href="#"><span class="nav-icon">▦</span><span class="truncate">Resumen</span></a>
+        <a class="nav-item" href="#inventario"><span class="nav-icon">▤</span><span class="truncate">Inventario</span></a>
+        <a class="nav-item" href="#"><span class="nav-icon">▣</span><span class="truncate">Punto de venta</span></a>
+        <a class="nav-item" href="#"><span class="nav-icon">♙</span><span class="truncate">Clientes y fiados</span></a>
+        <a class="nav-item" href="#"><span class="nav-icon">▧</span><span class="truncate">Caja</span></a>
       </nav>
-      <p class="mb-3 mt-9 px-3 text-[10px] font-semibold uppercase tracking-[.18em] text-slate-500">Administración</p>
+
+      <div class="my-6 border-t border-slate-800"></div>
+
+      <p class="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[.18em] text-slate-500">Administración</p>
       <nav class="space-y-1">
-        <a class="nav-item" href="#"><span>▥</span> Reportes</a>
-        <a class="nav-item" href="#"><span>⚙</span> Configuración</a>
+        <a class="nav-item" href="#"><span class="nav-icon">▥</span><span class="truncate">Reportes</span></a>
+        <a class="nav-item" href="#"><span class="nav-icon">⚙</span><span class="truncate">Configuración</span></a>
       </nav>
+
       <div class="mt-auto rounded-2xl border border-slate-800 bg-slate-900 p-4">
         <p class="text-sm font-medium">Sistema local</p>
         <p class="mt-1 text-xs leading-5 text-slate-400">Tus datos se guardan en este computador.</p>
-        <div class="mt-3 flex items-center gap-2 text-xs text-emerald-400"><span
-            class="h-2 w-2 rounded-full bg-emerald-400"></span> Base de datos disponible</div>
+        <div class="mt-3 flex items-center gap-2 text-xs text-emerald-400">
+          <span class="h-2 w-2 shrink-0 rounded-full bg-emerald-400"></span>
+          <span class="truncate">Base de datos disponible</span>
+        </div>
       </div>
     </aside>
 
