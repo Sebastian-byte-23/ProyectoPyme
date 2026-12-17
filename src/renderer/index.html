@@ -919,6 +919,176 @@
     .bg-amber-100 { background-color: var(--warning-soft) !important; }
     .text-amber-800 { color: var(--warning) !important; }
 
+    /* ============================================================
+       Iconos — contraste en modo oscuro
+       ============================================================ */
+    /* Iconos de las stat-cards (tiles de color) */
+    .icon-tile {
+      display: flex;
+      height: 2rem;
+      width: 2rem;
+      flex-shrink: 0;
+      align-items: center;
+      justify-content: center;
+      border-radius: 0.5rem;
+      font-size: 0.875rem;
+      font-weight: 700;
+    }
+
+    html.dark .icon-tile.bg-indigo-50 {
+      background-color: #312e81 !important;
+      color: #a5b4fc !important;
+    }
+
+    html.dark .icon-tile.bg-amber-50 {
+      background-color: #78350f !important;
+      color: #fde68a !important;
+    }
+
+    html.dark .icon-tile.bg-violet-50 {
+      background-color: #4c1d95 !important;
+      color: #ddd6fe !important;
+    }
+
+    html.dark .icon-tile.bg-emerald-50 {
+      background-color: #064e3b !important;
+      color: #a7f3d0 !important;
+    }
+
+    /* Iconos del sidebar (nav) */
+    html.dark .nav-icon {
+      color: #cbd5e1;
+    }
+
+    html.dark .nav-item:hover .nav-icon {
+      color: #fff;
+    }
+
+    html.dark .nav-item.active .nav-icon {
+      color: #fff;
+    }
+
+    /* Logo del sidebar */
+    html.dark .sidebar-logo {
+      background-image: linear-gradient(to bottom right, #818cf8, #6366f1);
+      box-shadow: 0 10px 15px -3px rgb(99 102 241 / 0.5);
+    }
+
+    /* Avatar del header (AD) */
+    html.dark .bg-indigo-100 {
+      background-color: #312e81 !important;
+    }
+
+    html.dark .text-indigo-700 {
+      color: #c7d2fe !important;
+    }
+
+    /* Badge "Funcionando localmente" */
+    html.dark .bg-emerald-50 {
+      background-color: #064e3b !important;
+    }
+
+    html.dark .text-emerald-700 {
+      color: #6ee7b7 !important;
+    }
+
+    /* Icono del modal de producto (＋) */
+    html.dark .bg-indigo-600.text-white {
+      background-color: #6366f1 !important;
+      color: #fff !important;
+    }
+
+    /* Icono de confirmación (rojo) */
+    html.dark .bg-red-100 {
+      background-color: #7f1d1d !important;
+    }
+
+    html.dark .text-red-600 {
+      color: #fca5a5 !important;
+    }
+
+    /* Iconos de tipo de venta (unidad/kg) */
+    html.dark .unit-option .bg-indigo-600 {
+      background-color: #6366f1 !important;
+      color: #fff !important;
+    }
+
+    html.dark .unit-option .bg-slate-200 {
+      background-color: #334155 !important;
+      color: #cbd5e1 !important;
+    }
+
+    /* Icono de búsqueda */
+    html.dark .search-icon {
+      color: #818cf8;
+    }
+
+    html.dark .search-box:focus-within .search-icon {
+      color: #a5b4fc;
+    }
+
+    /* Icono de limpiar búsqueda */
+    html.dark .search-clear {
+      color: #94a3b8;
+    }
+
+    html.dark .search-clear:hover {
+      background-color: #312e81 !important;
+      color: #c7d2fe !important;
+    }
+
+    /* Icono del botón de tema */
+    html.dark .theme-toggle {
+      color: #fbbf24 !important;
+    }
+
+    /* Icono del botón de abrir menú (móvil) */
+    html.dark .sidebar-open-btn {
+      background-color: var(--bg-elevated) !important;
+      border-color: var(--border-strong) !important;
+      color: var(--text-primary) !important;
+    }
+
+    html.dark .sidebar-open-btn:hover {
+      background-color: #334155 !important;
+      color: #fff !important;
+    }
+
+    /* Icono del botón de colapsar sidebar */
+    html.dark .sidebar-toggle {
+      color: #94a3b8;
+    }
+
+    html.dark .sidebar-toggle:hover {
+      background-color: #334155 !important;
+      color: #fff !important;
+    }
+
+    /* Icono de estado del sistema en el sidebar */
+    html.dark .sidebar-status .bg-emerald-500\/15 {
+      background-color: rgb(52 211 153 / 0.15) !important;
+    }
+
+    /* Icono de cerrar modal (×) */
+    html.dark #close-product-modal {
+      color: #94a3b8;
+    }
+
+    html.dark #close-product-modal:hover {
+      background-color: #334155 !important;
+      color: #fff !important;
+    }
+
+    /* Iconos de orden en la tabla (▲ ▼) */
+    html.dark .sort-indicator {
+      color: #cbd5e1;
+    }
+
+    /* Icono de "＋" en el botón Agregar producto */
+    html.dark #open-product-modal {
+      color: #fff !important;
+    }
+
     /* Botón toggle de tema */
     .theme-toggle {
       display: flex;
