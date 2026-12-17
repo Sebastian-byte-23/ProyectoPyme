@@ -284,8 +284,17 @@ function bind(selector, event, handler) {
 }
 
 function init() {
+  console.log("[init] DOM listo, enlazando listeners...");
+
+  if (!window.inventoryAPI) {
+    console.error(
+      "[init] window.inventoryAPI no está definido. Revisa preload.js y contextBridge."
+    );
+  }
+
   // Agregar producto
   bind("#open-product-modal", "click", () => {
+    console.log("[click] Abriendo modal de producto");
     openModal();
   });
 
@@ -403,6 +412,8 @@ function init() {
   // Carga inicial
   refresh();
 }
+
+console.log("[app.js] Script cargado. readyState =", document.readyState);
 
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", init);
