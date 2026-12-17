@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:;" />
+  <title>Sistema_Inventario</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+
+<body class="min-h-screen bg-slate-50 font-sans text-slate-800">
+  <div class="flex min-h-screen">
+    <aside class="hidden w-64 shrink-0 flex-col bg-slate-950 px-5 py-6 text-white md:flex">
+      <div class="mb-10 flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500 text-lg font-bold">S</div>
+        <div>
+          <p class="font-semibold tracking-tight">Sistema_Inventario</p>
+          <p class="text-xs text-slate-400">Gestión comercial</p>
+        </div>
+      </div>
+      <p class="mb-3 px-3 text-[10px] font-semibold uppercase tracking-[.18em] text-slate-500">Principal</p>
+      <nav class="space-y-1">
+        <a class="nav-item active" href="#"><span>▦</span> Resumen</a>
+        <a class="nav-item" href="#inventario"><span>▤</span> Inventario</a>
+        <a class="nav-item" href="#"><span>▣</span> Punto de venta</a>
+        <a class="nav-item" href="#"><span>♙</span> Clientes y fiados</a>
+        <a class="nav-item" href="#"><span>▧</span> Caja</a>
+      </nav>
+      <p class="mb-3 mt-9 px-3 text-[10px] font-semibold uppercase tracking-[.18em] text-slate-500">Administración</p>
+      <nav class="space-y-1">
+        <a class="nav-item" href="#"><span>▥</span> Reportes</a>
+        <a class="nav-item" href="#"><span>⚙</span> Configuración</a>
+      </nav>
+      <div class="mt-auto rounded-2xl border border-slate-800 bg-slate-900 p-4">
+        <p class="text-sm font-medium">Sistema local</p>
+        <p class="mt-1 text-xs leading-5 text-slate-400">Tus datos se guardan en este computador.</p>
+        <div class="mt-3 flex items-center gap-2 text-xs text-emerald-400"><span
+            class="h-2 w-2 rounded-full bg-emerald-400"></span> Base de datos disponible</div>
+      </div>
+    </aside>
+
+    <main class="min-w-0 flex-1">
+      <header class="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4 lg:px-9">
+        <div>
+          <p class="text-xs text-slate-500">Gestión del negocio / <span class="text-slate-700">Resumen</span></p>
+          <h1 class="mt-1 text-xl font-semibold tracking-tight">Panel principal</h1>
+        </div>
+        <div class="flex items-center gap-3">
+          <span
+            class="hidden rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 sm:inline-flex">●
+            Funcionando localmente</span>
+          <div
+            class="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-100 text-sm font-semibold text-indigo-700">
+            AD</div>
+        </div>
+      </header>
+
+      <div class="mx-auto max-w-7xl space-y-7 p-6 lg:p-9">
+        <section class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <p class="text-sm text-slate-500">Bienvenido</p>
+            <h2 class="mt-1 text-2xl font-semibold tracking-tight text-slate-900">Resumen de tu negocio</h2>
+            <p class="mt-1 text-sm text-slate-500">Aquí tienes una vista rápida del estado de tu inventario.</p>
+          </div>
+          <button id="open-product-modal"
+            class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700">＋
+            Agregar producto</button>
+        </section>
+
+        <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <article class="stat-card">
+            <div class="flex items-center justify-between">
+              <p class="text-sm text-slate-500">Productos registrados</p><span
+                class="icon-tile bg-indigo-50 text-indigo-600">▤</span>
+            </div>
+            <p id="stat-products" class="mt-4 text-3xl font-semibold tracking-tight">0</p>
+            <p class="mt-1 text-xs text-slate-400">En tu catálogo</p>
+          </article>
+          <article class="stat-card">
+            <div class="flex items-center justify-between">
+              <p class="text-sm text-slate-500">Stock bajo</p><span
+                class="icon-tile bg-amber-50 text-amber-600">!</span>
+            </div>
+            <p id="stat-low-stock" class="mt-4 text-3xl font-semibold tracking-tight">0</p>
+            <p class="mt-1 text-xs text-slate-400">Requieren atención</p>
+          </article>
+          <article class="stat-card">
+            <div class="flex items-center justify-between">
+              <p class="text-sm text-slate-500">Valor del inventario</p><span
+                class="icon-tile bg-violet-50 text-violet-600">$</span>
+            </div>
+            <p id="stat-stock-value" class="mt-4 text-3xl font-semibold tracking-tight">$0</p>
+            <p class="mt-1 text-xs text-slate-400">Calculado a costo</p>
+          </article>
+          <article class="stat-card">
+            <div class="flex items-center justify-between">
+              <p class="text-sm text-slate-500">Ventas de hoy</p><span
+                class="icon-tile bg-emerald-50 text-emerald-600">↗</span>
+            </div>
+            <p id="stat-sales" class="mt-4 text-3xl font-semibold tracking-tight">$0</p>
+            <p class="mt-1 text-xs text-slate-400">Total registrado hoy</p>
+          </article>
+        </section>
+
+        <section id="inventario" class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div class="flex flex-col gap-3 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h3 class="font-semibold text-slate-900">Inventario de productos</h3>
+              <p class="mt-1 text-xs text-slate-500">Administra y revisa las existencias de tu negocio.</p>
+            </div>
+            <label class="relative"><span class="absolute left-3 top-2.5 text-slate-400">⌕</span><input
+                id="search-products"
+                class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 sm:w-64"
+                placeholder="Buscar producto..." /></label>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full min-w-[720px] text-left text-sm">
+              <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th class="px-5 py-3 font-medium">Producto</th>
+                  <th class="px-5 py-3 font-medium">Código</th>
+                  <th class="px-5 py-3 font-medium">Categoría</th>
+                  <th class="px-5 py-3 font-medium">Precio venta</th>
+                  <th class="px-5 py-3 font-medium">Existencias</th>
+                  <th class="px-5 py-3 font-medium">Estado</th>
+                  <th class="px-5 py-3 font-medium">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="products-table" class="divide-y divide-slate-100">
+                <tr>
+                  <td colspan="7" class="px-5 py-12 text-center text-slate-400">
+                    Cargando productos...
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div
+              class="flex flex-col gap-2 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h3 class="font-semibold text-slate-900">Movimientos de inventario</h3>
+                <p class="mt-1 text-xs text-slate-500">
+                  Historial de entradas y salidas de mercadería.
+                </p>
+              </div>
+              <button id="open-movement-modal"
+                class="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
+                + Registrar movimiento
+              </button>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full min-w-[650px] text-left text-sm">
+                <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                  <tr>
+                    <th class="px-5 py-3 font-medium">Producto</th>
+                    <th class="px-5 py-3 font-medium">Movimiento</th>
+                    <th class="px-5 py-3 font-medium">Cantidad</th>
+                    <th class="px-5 py-3 font-medium">Observación</th>
+                    <th class="px-5 py-3 font-medium">Fecha</th>
+                  </tr>
+                </thead>
+                <tbody id="movements-table" class="divide-y divide-slate-100">
+                  <tr>
+                    <td colspan="5" class="px-5 py-8 text-center text-slate-400">
+                      Cargando movimientos...
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <div id="products-count" class="border-t border-slate-100 px-5 py-3 text-xs text-slate-400">0 productos</div>
+        </section>
+        <p class="text-center text-xs text-slate-400">Sistema_Inventario · Versión inicial · Datos almacenados
+          localmente</p>
+      </div>
+    </main>
+  </div>
+
+  <div id="product-modal"
+    class="fixed inset-0 z-20 hidden items-center justify-center bg-slate-950/40 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-xl rounded-2xl bg-white p-6 shadow-2xl">
+      <div class="mb-5 flex items-start justify-between">
+        <div>
+          <h3 class="text-lg font-semibold">Agregar producto</h3>
+          <p class="mt-1 text-sm text-slate-500">Completa los datos para incorporarlo al inventario.</p>
+        </div><button id="close-product-modal"
+          class="rounded-lg px-2 py-1 text-xl text-slate-400 hover:bg-slate-100">×</button>
+      </div>
+      <form id="product-form" class="grid gap-4 sm:grid-cols-2">
+        <label class="field sm:col-span-2">Nombre del producto<input name="name" required maxlength="120"
+            placeholder="Ej. Arroz grado 1" /></label>
+        <label class="field">Código de barras<input name="barcode" placeholder="Escanea o escribe" /></label>
+        <label class="field">Categoría<input name="category" placeholder="Ej. Abarrotes" value="General" /></label>
+        <label class="field">Tipo de venta<select name="unit">
+            <option value="unidad">Por unidad</option>
+            <option value="kg">Por kilo</option>
+          </select></label>
+        <label class="field">Precio de costo ($)<input name="cost_price" type="number" min="0" step="1" value="0"
+            required /></label>
+        <label class="field">Precio de venta ($)<input name="sale_price" type="number" min="0" step="1" value="0"
+            required /></label>
+        <label class="field">Stock inicial<input name="stock" type="number" min="0" step="0.001" value="0"
+            required /></label>
+        <label class="field">Stock mínimo<input name="min_stock" type="number" min="0" step="0.001" value="0"
+            required /></label>
+        <div class="mt-2 flex justify-end gap-2 sm:col-span-2"><button type="button" id="cancel-product"
+            class="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium hover:bg-slate-50">Cancelar</button><button
+            class="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+            type="submit">Guardar producto</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="movement-modal"
+    class="fixed inset-0 z-30 hidden items-center justify-center bg-slate-950/40 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+
+      <div class="mb-5 flex items-start justify-between">
+        <div>
+          <h3 class="text-lg font-semibold">Movimiento de inventario</h3>
+          <p class="mt-1 text-sm text-slate-500">
+            Registra una entrada o salida de mercadería.
+          </p>
+        </div>
+        <button id="close-movement-modal" class="rounded-lg px-2 py-1 text-xl text-slate-400 hover:bg-slate-100">
+          ×
+        </button>
+      </div>
+
+      <form id="movement-form" class="space-y-4">
+
+        <label class="field">
+          Producto
+          <select name="product_id" id="movement-product" required>
+            <option value="">Selecciona un producto</option>
+          </select>
+        </label>
+
+        <label class="field">
+          Tipo de movimiento
+          <select name="type" required>
+            <option value="entrada">Entrada de mercadería</option>
+            <option value="salida">Salida de mercadería</option>
+          </select>
+        </label>
+
+        <label class="field">
+          Cantidad
+          <input name="quantity" type="number" min="0.001" step="0.001" required placeholder="Ej. 10" />
+        </label>
+
+        <label class="field">
+          Observación
+          <textarea name="note" rows="3" maxlength="250" placeholder="Ej. Compra a proveedor"></textarea>
+        </label>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancel-movement"
+            class="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium hover:bg-slate-50">
+            Cancelar
+          </button>
+          <button type="submit"
+            class="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700">
+            Guardar movimiento
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+  <div id="toast"
+    class="fixed bottom-5 right-5 hidden max-w-sm rounded-xl bg-slate-900 px-4 py-3 text-sm text-white shadow-xl"></div>
+  <script src="./app.js"></script>
+</body>
+
+</html>
