@@ -1,0 +1,405 @@
+
+const $ = (selector) => document.querySelector(selector);
+
+const modal = $("#product-modal");
+const movementModal = $("#movement-modal");
+
+let products = [];
+let editingProductId = null;
+
+const money = (value) =>
+  new Intl.NumberFormat("es-CL", {
+    style: "currency",
+    currency: "CLP",
+    maximumFractionDigits: 0
+  }).format(value || 0);
+
+function toast(message) {
+  const element = $("#toast");
+  element.textContent = message;
+  element.classList.remove("hidden");
+
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => {
+    element.classList.add("hidden");
+  }, 3000);
+}
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
+function openModal(product = null) {
+  const form = $("#product-form");
+
+  form.reset();
+  editingProductId = product ? product.id : null;
+
+  $("#product-modal-title").textContent = product
+    ? "Editar producto"
+    : "Agregar producto";
+
+  form.elements.category.value = "General";
+
+  if (product) {
+    for (const field of [
+      "name", "barcode", "category", "unit",
+      "cost_price", "sale_price", "stock", "min_stock"
+    ]) {
+      form.elements[field].value = product[field] ?? "";
+    }
+  }
+
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+
+  form.elements.name.focus();
+}
+
+function closeModal() {
+  modal.classList.add("hidden");
+  modal.classList.remove("flex");
+  editingProductId = null;
+}
+
+function openMovementModal() {
+  if (products.length === 0) {
+    toast("Primero debes registrar productos.");
+    return;
+  }
+
+  const select = $("#movement-product");
+
+  select.innerHTML = `
+    <option value="">Selecciona un producto</option>
+    ${products.map(product => `
+      <option value="${product.id}">
+        ${escapeHtml(product.name)} (${product.unit === "kg" ? "kg" : "unidad"})
+      </option>
+    `).join("")}
+  `;
+
+  movementModal.classList.remove("hidden");
+  movementModal.classList.add("flex");
+}
+
+function closeMovementModal() {
+  movementModal.classList.add("hidden");
+  movementModal.classList.remove("flex");
+}
+
+function renderProducts() {
+  const query = $("#search-products").value
+    .trim()
+    .toLocaleLowerCase("es-CL");
+
+  const filtered = products.filter(product => {
+    return [
+      product.name,
+      product.barcode || "",
+      product.category
+    ].some(value =>
+      value.toLocaleLowerCase("es-CL").includes(query)
+    );
+  });
+
+  $("#products-count").textContent =
+    `${filtered.length} ${filtered.length === 1 ? "producto" : "productos"}`;
+
+  $("#products-table").innerHTML = filtered.length
+    ? filtered.map(product => {
+        const low = Number(product.stock) <= Number(product.min_stock);
+
+        const quantity = Number(product.stock).toLocaleString(
+          "es-CL",
+          { maximumFractionDigits: 3 }
+        );
+
+        return `
+          <tr class="transition hover:bg-slate-50">
+            <td class="px-5 py-4">
+              <p class="font-medium text-slate-800">
+                ${escapeHtml(product.name)}
+              </p>
+              <p class="mt-0.5 text-xs text-slate-400">
+                ID #${product.id}
+              </p>
+            </td>
+
+            <td class="px-5 py-4 text-slate-500">
+              ${escapeHtml(product.barcode || "—")}
+            </td>
+
+            <td class="px-5 py-4 text-slate-500">
+              ${escapeHtml(product.category)}
+            </td>
+
+            <td class="px-5 py-4 font-medium">
+              ${money(product.sale_price)}
+            </td>
+
+            <td class="px-5 py-4">
+              ${quantity}
+              <span class="text-xs text-slate-400">
+                ${product.unit === "kg" ? "kg" : "un."}
+              </span>
+            </td>
+
+            <td class="px-5 py-4">
+              <span class="rounded-full px-2.5 py-1 text-xs font-medium ${
+                low
+                  ? "bg-amber-50 text-amber-700"
+                  : "bg-emerald-50 text-emerald-700"
+              }">
+                ${low ? "Stock bajo" : "Disponible"}
+              </span>
+            </td>
+
+            <td class="px-5 py-4">
+              <div class="flex items-center gap-2">
+                <button
+                  data-action="edit"
+                  data-id="${product.id}"
+                  class="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium hover:bg-slate-100"
+                >
+                  Editar
+                </button>
+
+                <button
+                  data-action="delete"
+                  data-id="${product.id}"
+                  class="rounded-lg border border-red-100 px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50"
+                >
+                  Eliminar
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("")
+    : `
+      <tr>
+        <td colspan="7" class="px-5 py-12 text-center text-slate-400">
+          No hay productos para mostrar.
+        </td>
+      </tr>
+    `;
+}
+
+function renderMovements(movements) {
+  const table = $("#movements-table");
+
+  if (!movements.length) {
+    table.innerHTML = `
+      <tr>
+        <td colspan="5" class="px-5 py-8 text-center text-slate-400">
+          Todavía no hay movimientos registrados.
+        </td>
+      </tr>
+    `;
+    return;
+  }
+
+  table.innerHTML = movements.map(movement => {
+    const isEntry = movement.movement_type === "entrada";
+
+    const date = new Date(
+      movement.created_at.replace(" ", "T") + "Z"
+    );
+
+    const formattedDate = Number.isNaN(date.getTime())
+      ? movement.created_at
+      : date.toLocaleString("es-CL");
+
+    return `
+      <tr class="hover:bg-slate-50">
+        <td class="px-5 py-4 font-medium">
+          ${escapeHtml(movement.product_name)}
+        </td>
+
+        <td class="px-5 py-4">
+          <span class="rounded-full px-2.5 py-1 text-xs font-medium ${
+            isEntry
+              ? "bg-emerald-50 text-emerald-700"
+              : "bg-red-50 text-red-700"
+          }">
+            ${isEntry ? "Entrada" : "Salida"}
+          </span>
+        </td>
+
+        <td class="px-5 py-4 font-medium">
+          ${Number(movement.quantity).toLocaleString("es-CL")}
+          ${movement.unit === "kg" ? "kg" : "un."}
+        </td>
+
+        <td class="px-5 py-4 text-slate-500">
+          ${escapeHtml(movement.note || "—")}
+        </td>
+
+        <td class="px-5 py-4 text-xs text-slate-500">
+          ${escapeHtml(formattedDate)}
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+async function refresh() {
+  try {
+    const [loadedProducts, stats, movements] = await Promise.all([
+      window.inventoryAPI.getProducts(),
+      window.inventoryAPI.getDashboardStats(),
+      window.inventoryAPI.getStockMovements()
+    ]);
+
+    products = loadedProducts;
+
+    $("#stat-products").textContent = stats.products;
+    $("#stat-low-stock").textContent = stats.lowStock;
+    $("#stat-stock-value").textContent = money(stats.stockValue);
+    $("#stat-sales").textContent = money(stats.todaySales);
+
+    renderProducts();
+    renderMovements(movements);
+
+  } catch (error) {
+    console.error(error);
+    toast(error.message || "Error al cargar el inventario.");
+  }
+}
+
+// Agregar producto
+$("#open-product-modal").addEventListener("click", () => {
+  openModal();
+});
+
+// Cerrar ventanas
+$("#close-product-modal").addEventListener("click", closeModal);
+$("#cancel-product").addEventListener("click", closeModal);
+
+$("#open-movement-modal").addEventListener(
+  "click",
+  openMovementModal
+);
+
+$("#close-movement-modal").addEventListener(
+  "click",
+  closeMovementModal
+);
+
+$("#cancel-movement").addEventListener(
+  "click",
+  closeMovementModal
+);
+
+// Buscar productos
+$("#search-products").addEventListener("input", renderProducts);
+
+// Editar y eliminar productos
+$("#products-table").addEventListener("click", async event => {
+  const button = event.target.closest("button[data-action]");
+
+  if (!button) return;
+
+  const id = Number(button.dataset.id);
+  const product = products.find(item => item.id === id);
+
+  if (!product) return;
+
+  if (button.dataset.action === "edit") {
+    openModal(product);
+    return;
+  }
+
+  if (button.dataset.action === "delete") {
+    const confirmed = confirm(
+      `¿Estás seguro de eliminar "${product.name}"?`
+    );
+
+    if (!confirmed) return;
+
+    try {
+      await window.inventoryAPI.deleteProduct(id);
+      await refresh();
+      toast("Producto eliminado correctamente.");
+    } catch (error) {
+      toast(error.message || "No se pudo eliminar el producto.");
+    }
+  }
+});
+
+// Guardar o actualizar producto
+$("#product-form").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const form = new FormData(event.currentTarget);
+  const product = Object.fromEntries(form.entries());
+
+  for (const field of [
+    "cost_price", "sale_price", "stock", "min_stock"
+  ]) {
+    product[field] = Number(product[field]);
+  }
+
+  try {
+    if (editingProductId) {
+      await window.inventoryAPI.updateProduct(
+        editingProductId,
+        product
+      );
+
+      toast("Producto actualizado correctamente.");
+    } else {
+      await window.inventoryAPI.createProduct(product);
+
+      toast("Producto registrado correctamente.");
+    }
+
+    closeModal();
+    await refresh();
+
+  } catch (error) {
+    toast(error.message || "No se pudo guardar el producto.");
+  }
+});
+
+// Registrar entrada o salida
+$("#movement-form").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const form = new FormData(event.currentTarget);
+
+  const movement = {
+    product_id: Number(form.get("product_id")),
+    type: form.get("type"),
+    quantity: Number(form.get("quantity")),
+    note: form.get("note")
+  };
+
+  try {
+    await window.inventoryAPI.createStockMovement(movement);
+
+    event.currentTarget.reset();
+    closeMovementModal();
+
+    await refresh();
+
+    toast(
+      movement.type === "entrada"
+        ? "Entrada registrada correctamente."
+        : "Salida registrada correctamente."
+    );
+
+  } catch (error) {
+    toast(error.message || "No se pudo registrar el movimiento.");
+  }
+});
+
+// Carga inicial
+refresh();
