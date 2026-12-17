@@ -188,45 +188,59 @@
     `;
   }
 
-  // ---------- Gráfico de líneas ----------
-  function lineChartSVG(points, { height = 220, color = "#10b981" } = {}) {
-    if (!points.length) {
+  // ---------- Gráfico de barras verticales del mes ----------
+  function monthBarChartSVG(days, { height = 240 } = {}) {
+    if (!days.length) {
       return `<p class="py-8 text-center text-sm text-slate-500">Sin datos para mostrar.</p>`;
     }
-    const width = 640;
-    const padL = 48, padR = 16, padT = 16, padB = 40;
+    const width = 720;
+    const padL = 48, padR = 16, padT = 20, padB = 40;
     const chartW = width - padL - padR;
     const chartH = height - padT - padB;
-    const max = Math.max(...points.map(p => p.value), 1);
-    const stepX = points.length > 1 ? chartW / (points.length - 1) : 0;
+    const max = Math.max(...days.map(d => d.value), 1);
+    const slot = chartW / days.length;
+    const barW = Math.max(4, slot * 0.65);
 
-    const coords = points.map((p, i) => {
-      const x = padL + i * stepX;
-      const y = padT + chartH - (p.value / max) * chartH;
-      return { x, y, ...p };
-    });
+    const bestValue = Math.max(...days.map(d => d.value), 0);
 
-    const path = coords.map((c, i) => `${i === 0 ? "M" : "L"} ${c.x} ${c.y}`).join(" ");
-    const area = `${path} L ${coords[coords.length - 1].x} ${padT + chartH} L ${coords[0].x} ${padT + chartH} Z`;
+    const bars = days.map((d, i) => {
+      const h = d.value > 0 ? Math.max(2, (d.value / max) * chartH) : 0;
+      const x = padL + i * slot + (slot - barW) / 2;
+      const y = padT + chartH - h;
 
-    const dots = coords.map(c => `
-      <g class="report-line-point" data-chart="sales" data-label="${esc(c.label)}" data-value="${c.value}"
-         style="cursor:pointer">
-        <circle cx="${c.x}" cy="${c.y}" r="12" fill="transparent"/>
-        <circle cx="${c.x}" cy="${c.y}" r="5" fill="${color}" stroke="#fff" stroke-width="2"
-          class="report-line-dot" style="transition: r 150ms ease, opacity 150ms ease;"/>
-        <text x="${c.x}" y="${padT + chartH + 18}" text-anchor="middle"
-          font-size="11" font-weight="500" class="report-axis-label" style="pointer-events:none">${esc(c.label)}</text>
-      </g>
-    `).join("");
+      let fill = "#6366f1";
+      let opacity = "0.85";
+      if (d.isFuture) {
+        fill = "#cbd5e1";
+        opacity = "0.4";
+      } else if (d.isToday) {
+        fill = "#10b981";
+        opacity = "1";
+      } else if (d.value > 0 && d.value === bestValue) {
+        fill = "#f59e0b";
+        opacity = "1";
+      }
+
+      const showLabel = days.length <= 31 && (i === 0 || (i + 1) % 5 === 0 || d.isToday || i === days.length - 1);
+
+      return `
+        <g class="report-month-bar" data-chart="sales" data-label="${esc(d.label)}" data-value="${d.value}"
+           style="cursor:pointer">
+          <rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="3" fill="${fill}" opacity="${opacity}"
+            class="report-month-bar-rect" style="transition: opacity 150ms ease;">
+          </rect>
+          ${d.value > 0 ? `<rect x="${x}" y="${padT}" width="${barW}" height="${chartH}" fill="transparent"/>` : ""}
+          ${showLabel ? `<text x="${x + barW / 2}" y="${padT + chartH + 16}" text-anchor="middle"
+            font-size="10" font-weight="500" class="report-axis-label" style="pointer-events:none">${esc(d.label)}</text>` : ""}
+        </g>
+      `;
+    }).join("");
 
     return `
-      <svg viewBox="0 0 ${width} ${height}" class="w-full" role="img" aria-label="Gráfico de líneas">
+      <svg viewBox="0 0 ${width} ${height}" class="w-full" role="img" aria-label="Gráfico de ventas del mes">
         <line x1="${padL}" y1="${padT + chartH}" x2="${width - padR}" y2="${padT + chartH}"
           class="report-axis-line" stroke-width="1"/>
-        <path d="${area}" fill="${color}" opacity="0.18"/>
-        <path d="${path}" fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
-        ${dots}
+        ${bars}
       </svg>
     `;
   }
@@ -397,18 +411,40 @@
       { label: "Sin stock", value: stockOut, color: "#ef4444" }
     ].filter(s => s.value > 0);
 
-    // Ventas últimos 7 días
-    const days = [];
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date();
-      d.setDate(d.getDate() - i);
-      const iso = d.toISOString().slice(0, 10);
-      const label = d.toLocaleDateString("es-CL", { day: "2-digit", month: "2-digit" });
+    // Ventas del mes actual (todos los días del mes)
+    const nowMonth = new Date();
+    const year = nowMonth.getFullYear();
+    const month = nowMonth.getMonth();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const todayDay = nowMonth.getDate();
+
+    const monthDays = [];
+    for (let day = 1; day <= daysInMonth; day++) {
+      const d = new Date(year, month, day);
+      const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
       const value = sales
         .filter(s => String(s.date || "").slice(0, 10) === iso)
         .reduce((s, x) => s + (Number(x.total) || 0), 0);
-      days.push({ label, value });
+      monthDays.push({
+        label: String(day),
+        day,
+        value,
+        isToday: day === todayDay,
+        isFuture: day > todayDay
+      });
     }
+
+    const monthSalesTotal = monthDays.reduce((s, d) => s + d.value, 0);
+    const daysWithSales = monthDays.filter(d => d.value > 0).length;
+    const monthSalesAvg = daysWithSales > 0 ? monthSalesTotal / daysWithSales : 0;
+    const bestDay = monthDays.reduce(
+      (best, d) => (d.value > (best?.value || 0) ? d : best),
+      null
+    );
+    const monthSalesLabel = nowMonth.toLocaleDateString("es-CL", {
+      month: "long",
+      year: "numeric"
+    });
 
     // Top 5 productos por valor en stock
     const allByStockValue = products
@@ -495,7 +531,11 @@
       },
       categoryData,
       stockSegments,
-      days,
+      monthDays,
+      monthSalesTotal,
+      monthSalesAvg,
+      bestDay,
+      monthSalesLabel,
       topProducts,
       topProductsTotal,
       lowestStockProducts,
@@ -547,12 +587,35 @@
         </article>
       </section>
 
-      <!-- Ventas últimos 7 días -->
+      <!-- Ventas del mes -->
       <section class="report-card p-5">
-        <h3 class="report-card-title">Ventas de los últimos 7 días</h3>
-        <p class="report-card-subtitle">Evolución diaria del total vendido.</p>
+        <h3 class="report-card-title">Ventas del mes</h3>
+        <p class="report-card-subtitle">
+          Total vendido por día en ${esc(data.monthSalesLabel)}.
+          ${data.monthSalesTotal > 0
+            ? `Acumulado: <strong>${fmtMoney(data.monthSalesTotal)}</strong> · Promedio diario: <strong>${fmtMoney(data.monthSalesAvg)}</strong>${data.bestDay && data.bestDay.value > 0 ? ` · Mejor día: <strong>${esc(data.bestDay.label)}</strong> (${fmtMoney(data.bestDay.value)})` : ""}.`
+            : ""}
+        </p>
+        <div class="mt-4 flex flex-wrap items-center gap-3 text-xs">
+          <span class="flex items-center gap-1.5">
+            <span class="inline-block h-3 w-3 rounded-sm" style="background:#6366f1"></span>
+            <span class="report-legend-label">Ventas</span>
+          </span>
+          <span class="flex items-center gap-1.5">
+            <span class="inline-block h-3 w-3 rounded-sm" style="background:#10b981"></span>
+            <span class="report-legend-label">Hoy</span>
+          </span>
+          <span class="flex items-center gap-1.5">
+            <span class="inline-block h-3 w-3 rounded-sm" style="background:#f59e0b"></span>
+            <span class="report-legend-label">Mejor día</span>
+          </span>
+          <span class="flex items-center gap-1.5">
+            <span class="inline-block h-3 w-3 rounded-sm" style="background:#cbd5e1"></span>
+            <span class="report-legend-label">Días futuros</span>
+          </span>
+        </div>
         <div class="mt-4">
-          ${lineChartSVG(data.days)}
+          ${monthBarChartSVG(data.monthDays)}
         </div>
       </section>
 
@@ -621,7 +684,11 @@
       } else if (chart === "stock") {
         html = `<strong>${esc(label)}</strong><br>${fmtNum(value, 0)} producto${value === 1 ? "" : "s"}`;
       } else if (chart === "sales") {
-        html = `<strong>${esc(label)}</strong><br>${fmtMoney(value)}`;
+        const dayItem = computeReportData().monthDays.find(d => d.label === label);
+        const dayLabel = dayItem
+          ? `${String(dayItem.day).padStart(2, "0")} de ${computeReportData().monthSalesLabel}`
+          : label;
+        html = `<strong>${esc(dayLabel)}</strong><br>${fmtMoney(value)}`;
       } else if (chart === "top") {
         const item = computeReportData().topProducts.find(p => p.label === label);
         const share = item && computeReportData().topProductsTotal > 0
@@ -735,12 +802,14 @@
         }
       } else if (chart === "sales") {
         const sales = safeParse(REPORTS_SALES_KEY, []);
-        const daySales = sales.filter(s => {
-          const d = new Date(s.date);
-          const lbl = d.toLocaleDateString("es-CL", { day: "2-digit", month: "2-digit" });
-          return lbl === label;
-        });
-        title = `Ventas del ${label}`;
+        const nowMonth = new Date();
+        const year = nowMonth.getFullYear();
+        const month = nowMonth.getMonth();
+        const dayNum = Number(label);
+        const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(dayNum).padStart(2, "0")}`;
+        const daySales = sales.filter(s => String(s.date || "").slice(0, 10) === iso);
+        const dayLabel = `${String(dayNum).padStart(2, "0")} de ${data.monthSalesLabel}`;
+        title = `Ventas del ${dayLabel}`;
         const byMethod = daySales.reduce((acc, s) => {
           const m = s.method || "efectivo";
           acc[m] = (acc[m] || 0) + (Number(s.total) || 0);
