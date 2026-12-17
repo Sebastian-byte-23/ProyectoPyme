@@ -113,20 +113,20 @@
                 class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 sm:w-64"
                 placeholder="Buscar producto..." /></label>
           </div>
-          <div class="overflow-x-auto">
+          <div class="max-h-[480px] overflow-auto">
             <table class="w-full min-w-[720px] text-left text-sm">
-              <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+              <thead class="sticky top-0 z-10 bg-slate-800 text-xs uppercase tracking-wide text-slate-100 shadow-sm">
                 <tr>
-                  <th class="px-5 py-3 font-medium">Producto</th>
-                  <th class="px-5 py-3 font-medium">Código</th>
-                  <th class="px-5 py-3 font-medium">Categoría</th>
-                  <th class="px-5 py-3 font-medium">Precio venta</th>
-                  <th class="px-5 py-3 font-medium">Existencias</th>
-                  <th class="px-5 py-3 font-medium">Estado</th>
-                  <th class="px-5 py-3 font-medium">Acciones</th>
+                  <th class="px-5 py-3 font-semibold">Producto</th>
+                  <th class="px-5 py-3 font-semibold">Código</th>
+                  <th class="px-5 py-3 font-semibold">Categoría</th>
+                  <th class="px-5 py-3 font-semibold">Precio venta</th>
+                  <th class="px-5 py-3 font-semibold">Existencias</th>
+                  <th class="px-5 py-3 font-semibold">Estado</th>
+                  <th class="px-5 py-3 font-semibold">Acciones</th>
                 </tr>
               </thead>
-              <tbody id="products-table" class="divide-y divide-slate-100">
+              <tbody id="products-table" class="divide-y divide-slate-200 bg-white">
                 <tr>
                   <td colspan="7" class="px-5 py-12 text-center text-slate-400">
                     Cargando productos...

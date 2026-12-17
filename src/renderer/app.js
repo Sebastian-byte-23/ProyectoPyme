@@ -337,40 +337,40 @@ function renderProducts() {
         );
 
         return `
-          <tr class="transition hover:bg-slate-50">
+          <tr class="transition odd:bg-white even:bg-slate-50 hover:bg-indigo-50">
             <td class="px-5 py-4">
-              <p class="font-medium text-slate-800">
+              <p class="font-semibold text-slate-900">
                 ${escapeHtml(product.name)}
               </p>
-              <p class="mt-0.5 text-xs text-slate-400">
+              <p class="mt-0.5 text-xs text-slate-500">
                 ID #${index + 1}
               </p>
             </td>
 
-            <td class="px-5 py-4 text-slate-500">
+            <td class="px-5 py-4 text-slate-700">
               ${escapeHtml(product.barcode || "—")}
             </td>
 
-            <td class="px-5 py-4 text-slate-500">
+            <td class="px-5 py-4 text-slate-700">
               ${escapeHtml(product.category)}
             </td>
 
-            <td class="px-5 py-4 font-medium">
+            <td class="px-5 py-4 font-semibold text-slate-900">
               ${money(product.sale_price)}
             </td>
 
-            <td class="px-5 py-4">
+            <td class="px-5 py-4 font-medium text-slate-800">
               ${quantity}
-              <span class="text-xs text-slate-400">
+              <span class="text-xs text-slate-500">
                 ${product.unit === "kg" ? "kg" : "un."}
               </span>
             </td>
 
             <td class="px-5 py-4">
-              <span class="rounded-full px-2.5 py-1 text-xs font-medium ${
+              <span class="rounded-full px-2.5 py-1 text-xs font-semibold ${
                 low
-                  ? "bg-amber-50 text-amber-700"
-                  : "bg-emerald-50 text-emerald-700"
+                  ? "bg-amber-100 text-amber-800"
+                  : "bg-emerald-100 text-emerald-800"
               }">
                 ${low ? "Stock bajo" : "Disponible"}
               </span>
@@ -381,7 +381,7 @@ function renderProducts() {
                 <button
                   data-action="edit"
                   data-id="${product.id}"
-                  class="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium hover:bg-slate-100"
+                  class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
                 >
                   Editar
                 </button>
@@ -389,7 +389,7 @@ function renderProducts() {
                 <button
                   data-action="delete"
                   data-id="${product.id}"
-                  class="rounded-lg border border-red-100 px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50"
+                  class="rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50"
                 >
                   Eliminar
                 </button>
