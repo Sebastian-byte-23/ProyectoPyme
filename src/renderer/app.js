@@ -980,6 +980,8 @@ function init() {
 
   // Borrar todos los movimientos
   bind("#delete-all-movements", "click", async event => {
+    console.log("[movements] Click en borrar todos. Movimientos actuales:", loadMovements().length);
+
     const all = loadMovements();
     if (!all.length) {
       toast("No hay movimientos para borrar.");
@@ -990,6 +992,7 @@ function init() {
       `¿Estás seguro de eliminar TODOS los movimientos (${all.length})? Esta acción no se puede deshacer.`,
       { title: "Borrar todos los movimientos", acceptText: "Borrar todos" }
     );
+    console.log("[movements] Confirmación recibida:", confirmed);
     if (!confirmed) return;
 
     const button = event.currentTarget;
@@ -1001,7 +1004,14 @@ function init() {
     button.textContent = "Borrando...";
 
     try {
-      saveMovements([]);
+      // Limpia directamente el localStorage (sin depender de saveMovements)
+      localStorage.removeItem(MOVEMENTS_KEY);
+      console.log("[movements] localStorage tras removeItem:", localStorage.getItem(MOVEMENTS_KEY));
+
+      // Verifica que efectivamente se limpió
+      const remaining = loadMovements();
+      console.log("[movements] Movimientos restantes tras borrar:", remaining.length);
+
       movementsPage = 1;
       renderMovements();
       toast("Historial de movimientos eliminado.");
