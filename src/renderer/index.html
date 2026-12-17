@@ -768,6 +768,82 @@
     html.dark .theme-toggle .icon-sun { display: block; }
     html.dark .theme-toggle .icon-moon { display: none; }
 
+    /* ============================================================
+       Scrollbars personalizadas (globales)
+       ============================================================ */
+    /* Firefox */
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) transparent;
+    }
+
+    html.dark * {
+      scrollbar-color: #334155 transparent;
+    }
+
+    /* WebKit (Chrome, Edge, Electron) */
+    *::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+
+    *::-webkit-scrollbar-track {
+      background: transparent;
+      border-radius: 999px;
+    }
+
+    *::-webkit-scrollbar-thumb {
+      background-color: var(--border-strong);
+      border-radius: 999px;
+      border: 2px solid transparent;
+      background-clip: padding-box;
+      transition: background-color 180ms ease;
+    }
+
+    *::-webkit-scrollbar-thumb:hover {
+      background-color: var(--accent);
+      background-clip: padding-box;
+    }
+
+    *::-webkit-scrollbar-thumb:active {
+      background-color: var(--accent-hover);
+      background-clip: padding-box;
+    }
+
+    *::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+
+    /* En modo oscuro, thumb más visible */
+    html.dark *::-webkit-scrollbar-thumb {
+      background-color: #334155;
+    }
+
+    html.dark *::-webkit-scrollbar-thumb:hover {
+      background-color: #6366f1;
+    }
+
+    html.dark *::-webkit-scrollbar-thumb:active {
+      background-color: #818cf8;
+    }
+
+    /* Scrollbar específica de la tabla (más fina y sutil) */
+    #inventario .overflow-auto::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    #inventario .overflow-auto::-webkit-scrollbar-thumb {
+      background-color: var(--border-strong);
+      border: 2px solid transparent;
+      background-clip: padding-box;
+    }
+
+    #inventario .overflow-auto::-webkit-scrollbar-thumb:hover {
+      background-color: var(--accent);
+      background-clip: padding-box;
+    }
+
     /* Respeto por preferencias de movimiento reducido */
     @media (prefers-reduced-motion: reduce) {
       .stat-card,
