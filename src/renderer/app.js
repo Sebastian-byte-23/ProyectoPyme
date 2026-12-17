@@ -392,8 +392,8 @@ function renderProducts() {
       const dir = sortDir === "asc" ? 1 : -1;
 
       if (sortKey === "status") {
-        const aLow = Number(a.stock) <= Number(a.min_stock) ? 1 : 0;
-        const bLow = Number(b.stock) <= Number(b.min_stock) ? 1 : 0;
+        const aLow = Number(a.stock) <= 5 ? 1 : 0;
+        const bLow = Number(b.stock) <= 5 ? 1 : 0;
         if (aLow !== bLow) return (aLow - bLow) * dir;
         return (Number(a.id) - Number(b.id)) * dir;
       }
@@ -456,7 +456,7 @@ function renderProducts() {
 
   $("#products-table").innerHTML = pageItems.length
     ? pageItems.map((product, index) => {
-        const low = Number(product.stock) <= Number(product.min_stock);
+        const low = Number(product.stock) <= 5;
 
         const quantity = Number(product.stock).toLocaleString(
           "es-CL",
