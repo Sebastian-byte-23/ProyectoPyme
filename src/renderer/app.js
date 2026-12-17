@@ -1444,13 +1444,24 @@ function init() {
     posRenderCart();
   }
 
-  // Búsqueda en POS (con debounce)
+  // Búsqueda en POS (con debounce y capitalización como el buscador del inventario)
   let posSearchTimer = null;
   if (posSearch) {
     posSearch.addEventListener("input", event => {
-      const value = event.currentTarget.value;
+      const input = event.currentTarget;
+      const raw = input.value;
+      const capitalized = capitalizeWords(raw);
+
+      if (capitalized !== raw) {
+        const pos = input.selectionStart;
+        input.value = capitalized;
+        try {
+          input.setSelectionRange(pos, pos);
+        } catch (_) { /* noop */ }
+      }
+
       clearTimeout(posSearchTimer);
-      posSearchTimer = setTimeout(() => posRenderResults(value), 150);
+      posSearchTimer = setTimeout(() => posRenderResults(input.value), 150);
     });
   }
 
