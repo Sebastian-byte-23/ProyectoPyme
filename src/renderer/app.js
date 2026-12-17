@@ -483,13 +483,23 @@ function init() {
   // Categorías: mostrar/ocultar input de nueva categoría
   function showCategoryError(message) {
     const error = $("#new-category-error");
+    const input = $("#new-category-input");
     if (!error) return;
+
     if (message) {
       error.textContent = message;
       error.classList.remove("hidden");
+      if (input) {
+        input.classList.add("border-red-500", "focus:border-red-600", "focus:ring-red-200");
+        input.classList.remove("border-slate-300", "focus:border-indigo-600", "focus:ring-indigo-200");
+      }
     } else {
       error.textContent = "";
       error.classList.add("hidden");
+      if (input) {
+        input.classList.remove("border-red-500", "focus:border-red-600", "focus:ring-red-200");
+        input.classList.add("border-slate-300", "focus:border-indigo-600", "focus:ring-indigo-200");
+      }
     }
   }
 
@@ -517,7 +527,24 @@ function init() {
   });
 
   bind("#new-category-input", "input", () => {
-    showCategoryError("");
+    const input = $("#new-category-input");
+    if (!input) return;
+
+    const value = input.value.trim();
+
+    if (!value) {
+      showCategoryError("");
+      return;
+    }
+
+    const categories = loadCategories();
+    const name = capitalizeWords(value);
+
+    if (categories.some(cat => cat.toLowerCase() === name.toLowerCase())) {
+      showCategoryError("Esa categoría ya existe.");
+    } else {
+      showCategoryError("");
+    }
   });
 
   bind("#save-new-category", "click", () => {
