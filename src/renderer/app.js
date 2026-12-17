@@ -206,6 +206,227 @@ function renderMovements() {
 }
 
 // ============================================================
+// Caja (apertura, cierre y movimientos manuales)
+// ============================================================
+const CASH_KEY = "inventory.cash";
+
+function loadCash() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(CASH_KEY) || "null");
+    if (stored && typeof stored === "object") {
+      return {
+        current: stored.current || null,
+        history: Array.isArray(stored.history) ? stored.history : []
+      };
+    }
+  } catch (error) {
+    console.warn("[loadCash] No se pudo leer localStorage:", error);
+  }
+  return { current: null, history: [] };
+}
+
+function saveCash(cash) {
+  try {
+    localStorage.setItem(CASH_KEY, JSON.stringify(cash));
+  } catch (error) {
+    console.warn("[saveCash] No se pudo guardar en localStorage:", error);
+  }
+}
+
+function todayISO() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function getCashSummary() {
+  const cash = loadCash();
+  const today = todayISO();
+
+  // Ventas en efectivo de hoy
+  const sales = loadSales().filter(s => String(s.date || "").slice(0, 10) === today);
+  const cashSales = sales
+    .filter(s => (s.method || "efectivo") === "efectivo")
+    .reduce((sum, s) => sum + (Number(s.total) || 0), 0);
+
+  // Pagos de clientes de hoy (entran a caja)
+  const payments = loadClientMovements()
+    .filter(m => m.type === "pago" && String(m.date || "").slice(0, 10) === today)
+    .reduce((sum, m) => sum + (Number(m.amount) || 0), 0);
+
+  // Movimientos manuales de hoy
+  const manual = (cash.current?.movements || [])
+    .filter(m => String(m.date || "").slice(0, 10) === today);
+
+  const manualIncome = manual
+    .filter(m => m.type === "ingreso")
+    .reduce((sum, m) => sum + (Number(m.amount) || 0), 0);
+  const manualExpense = manual
+    .filter(m => m.type === "egreso")
+    .reduce((sum, m) => sum + (Number(m.amount) || 0), 0);
+
+  const initial = Number(cash.current?.initialAmount) || 0;
+  const expected = initial + cashSales + payments + manualIncome - manualExpense;
+
+  return {
+    cash,
+    isOpen: !!cash.current && cash.current.date === today,
+    initial,
+    cashSales,
+    payments,
+    manualIncome,
+    manualExpense,
+    expected,
+    manualMovements: manual
+  };
+}
+
+function renderCash() {
+  const statusText = $("#cash-status-text");
+  const openBtn = $("#cash-open-btn");
+  const closeBtn = $("#cash-close-btn");
+  const addBtn = $("#cash-add-movement-btn");
+
+  const summary = getCashSummary();
+
+  if (statusText) {
+    if (summary.isOpen) {
+      statusText.textContent = `Caja abierta hoy · Monto inicial: ${money(summary.initial)}`;
+    } else if (summary.cash.current) {
+      statusText.textContent = `Caja cerrada. Último cierre: ${summary.cash.current.date}`;
+    } else {
+      statusText.textContent = "Caja cerrada. Abre la caja para comenzar el día.";
+    }
+  }
+
+  if (openBtn) openBtn.classList.toggle("hidden", summary.isOpen);
+  if (closeBtn) closeBtn.classList.toggle("hidden", !summary.isOpen);
+  if (addBtn) addBtn.disabled = !summary.isOpen;
+
+  const setKpi = (id, value) => {
+    const el = $(id);
+    if (el) el.textContent = money(value);
+  };
+  setKpi("#cash-kpi-initial", summary.initial);
+  setKpi("#cash-kpi-sales", summary.cashSales);
+  setKpi("#cash-kpi-payments", summary.payments);
+  setKpi("#cash-kpi-expenses", summary.manualExpense);
+  setKpi("#cash-kpi-expected", summary.expected);
+
+  // Tabla de movimientos del día
+  const movTable = $("#cash-movements-table");
+  if (movTable) {
+    const rows = [];
+
+    // Ventas en efectivo (agrupadas)
+    if (summary.cashSales > 0) {
+      rows.push({
+        time: "—",
+        type: "ingreso",
+        reason: "Ventas en efectivo del día",
+        amount: summary.cashSales
+      });
+    }
+
+    // Pagos de clientes
+    if (summary.payments > 0) {
+      rows.push({
+        time: "—",
+        type: "ingreso",
+        reason: "Pagos de clientes",
+        amount: summary.payments
+      });
+    }
+
+    // Movimientos manuales
+    summary.manualMovements.forEach(m => {
+      rows.push({
+        time: formatMovementDate(m.date),
+        type: m.type,
+        reason: m.reason || "—",
+        amount: Number(m.amount) || 0
+      });
+    });
+
+    movTable.innerHTML = rows.length
+      ? rows.map(r => {
+          const isIngreso = r.type === "ingreso";
+          const badge = isIngreso
+            ? `<span class="mov-badge mov-badge-entrada">Ingreso</span>`
+            : `<span class="mov-badge mov-badge-salida">Egreso</span>`;
+          const sign = isIngreso ? "+" : "−";
+          const color = isIngreso ? "text-emerald-700" : "text-red-600";
+          return `
+            <tr>
+              <td class="py-2 text-xs text-slate-600 whitespace-nowrap">${escapeHtml(r.time)}</td>
+              <td class="py-2">${badge}</td>
+              <td class="py-2 text-slate-700">${escapeHtml(r.reason)}</td>
+              <td class="py-2 text-right font-semibold ${color}">${sign}${money(r.amount)}</td>
+            </tr>
+          `;
+        }).join("")
+      : `<tr><td colspan="4" class="py-8 text-center text-sm text-slate-500">Sin movimientos hoy.</td></tr>`;
+  }
+
+  // Historial de cierres
+  const histTable = $("#cash-history-table");
+  if (histTable) {
+    const history = summary.cash.history.slice().reverse();
+    histTable.innerHTML = history.length
+      ? history.map(h => {
+          const diff = Number(h.difference) || 0;
+          const diffColor = diff === 0
+            ? "text-slate-700"
+            : diff > 0
+              ? "text-emerald-700"
+              : "text-red-600";
+          return `
+            <tr>
+              <td class="py-2 text-xs text-slate-600 whitespace-nowrap">${escapeHtml(h.date)}</td>
+              <td class="py-2 text-right text-slate-700">${money(h.initialAmount)}</td>
+              <td class="py-2 text-right text-slate-700">${money(h.expected)}</td>
+              <td class="py-2 text-right text-slate-700">${money(h.counted)}</td>
+              <td class="py-2 text-right font-semibold ${diffColor}">${diff > 0 ? "+" : ""}${money(diff)}</td>
+            </tr>
+          `;
+        }).join("")
+      : `<tr><td colspan="5" class="py-8 text-center text-sm text-slate-500">Sin cierres registrados.</td></tr>`;
+  }
+}
+
+function openCashMovementModal() {
+  const modal = $("#cash-movement-modal");
+  const form = $("#cash-movement-form");
+  if (!modal || !form) return;
+
+  form.reset();
+  $("#cash-movement-type").value = "ingreso";
+  document.querySelectorAll(".cash-type-option").forEach(btn => {
+    const active = btn.dataset.cashType === "ingreso";
+    btn.classList.toggle("is-active", active);
+    btn.setAttribute("aria-checked", active ? "true" : "false");
+    btn.classList.toggle("border-emerald-500", active);
+    btn.classList.toggle("bg-emerald-50", active);
+    btn.classList.toggle("text-emerald-700", active);
+    btn.classList.toggle("border-slate-300", !active);
+    btn.classList.toggle("bg-white", !active);
+    btn.classList.toggle("text-slate-700", !active);
+  });
+
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+  document.body.style.overflow = "hidden";
+
+  $("#cash-movement-amount")?.focus();
+}
+
+function closeCashMovementModal() {
+  const modal = $("#cash-movement-modal");
+  if (!modal) return;
+  modal.classList.add("hidden");
+  modal.classList.remove("flex");
+  document.body.style.overflow = "";
+}
+
+// ============================================================
 // Clientes y fiados (persistencia local)
 // ============================================================
 const CLIENTS_KEY = "inventory.clients";
@@ -1574,6 +1795,10 @@ function init() {
         posCreditModal.classList.remove("flex");
         document.body.style.overflow = "";
       }
+      const cashMovementModal = $("#cash-movement-modal");
+      if (cashMovementModal && !cashMovementModal.classList.contains("hidden")) {
+        closeCashMovementModal();
+      }
     }
   });
 
@@ -1895,6 +2120,11 @@ function init() {
       title: "Clientes y fiados",
       breadcrumb: "Clientes y fiados"
     },
+    caja: {
+      viewId: "view-caja",
+      title: "Caja",
+      breadcrumb: "Caja"
+    },
     reportes: {
       viewId: "view-reportes",
       title: "Reportes",
@@ -1912,7 +2142,7 @@ function init() {
     const config = VIEWS[sectionId] || VIEWS.resumen;
 
     // Oculta todas las vistas
-    document.querySelectorAll("#view-resumen, #view-inventario, #view-pos, #view-movimientos, #view-clientes, #view-reportes").forEach(view => {
+    document.querySelectorAll("#view-resumen, #view-inventario, #view-pos, #view-movimientos, #view-clientes, #view-caja, #view-reportes").forEach(view => {
       view.classList.add("hidden");
     });
 
@@ -1937,6 +2167,11 @@ function init() {
     // Si es la vista de clientes, renderiza la tabla
     if (sectionId === "clientes") {
       renderClients();
+    }
+
+    // Si es la vista de caja, renderiza el panel
+    if (sectionId === "caja") {
+      renderCash();
     }
 
     // Si es la vista de reportes, renderiza los gráficos
@@ -2646,6 +2881,141 @@ function init() {
 
   // Modal de historial
   bind("#close-client-history-modal", "click", closeClientHistoryModal);
+
+  // ============================================================
+  // Caja: apertura, cierre y movimientos manuales
+  // ============================================================
+  bind("#cash-open-btn", "click", async () => {
+    const cash = loadCash();
+    const today = todayISO();
+
+    if (cash.current && cash.current.date === today) {
+      toast("La caja ya está abierta hoy.");
+      return;
+    }
+
+    const input = window.prompt("Ingresa el monto inicial en caja (efectivo):", "0");
+    if (input === null) return;
+
+    const initialAmount = Number(input);
+    if (!Number.isFinite(initialAmount) || initialAmount < 0) {
+      toast("El monto inicial debe ser un número mayor o igual a 0.");
+      return;
+    }
+
+    cash.current = {
+      date: today,
+      initialAmount,
+      openedAt: new Date().toISOString(),
+      movements: []
+    };
+    saveCash(cash);
+    renderCash();
+    toast(`Caja abierta con ${money(initialAmount)}.`);
+  });
+
+  bind("#cash-close-btn", "click", async () => {
+    const summary = getCashSummary();
+    if (!summary.isOpen) {
+      toast("No hay caja abierta hoy.");
+      return;
+    }
+
+    const input = window.prompt(
+      `Monto esperado en caja: ${money(summary.expected)}\n\nIngresa el efectivo contado al cierre:`,
+      String(Math.round(summary.expected))
+    );
+    if (input === null) return;
+
+    const counted = Number(input);
+    if (!Number.isFinite(counted) || counted < 0) {
+      toast("El monto contado debe ser un número mayor o igual a 0.");
+      return;
+    }
+
+    const difference = counted - summary.expected;
+    const confirmed = await confirmDialog(
+      `¿Cerrar caja del día?\n\nEsperado: ${money(summary.expected)}\nContado: ${money(counted)}\nDiferencia: ${difference >= 0 ? "+" : ""}${money(difference)}`,
+      { title: "Cerrar caja", acceptText: "Cerrar caja" }
+    );
+    if (!confirmed) return;
+
+    const cash = loadCash();
+    cash.history.push({
+      date: cash.current.date,
+      initialAmount: cash.current.initialAmount,
+      expected: summary.expected,
+      counted,
+      difference,
+      closedAt: new Date().toISOString()
+    });
+    cash.current = null;
+    saveCash(cash);
+    renderCash();
+    toast(`Caja cerrada. Diferencia: ${difference >= 0 ? "+" : ""}${money(difference)}.`);
+  });
+
+  bind("#cash-add-movement-btn", "click", openCashMovementModal);
+  bind("#close-cash-movement-modal", "click", closeCashMovementModal);
+  bind("#cancel-cash-movement", "click", closeCashMovementModal);
+
+  document.querySelectorAll(".cash-type-option").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const type = btn.dataset.cashType;
+      $("#cash-movement-type").value = type;
+      document.querySelectorAll(".cash-type-option").forEach(b => {
+        const active = b.dataset.cashType === type;
+        b.classList.toggle("is-active", active);
+        b.setAttribute("aria-checked", active ? "true" : "false");
+        b.classList.toggle("border-emerald-500", active && type === "ingreso");
+        b.classList.toggle("bg-emerald-50", active && type === "ingreso");
+        b.classList.toggle("text-emerald-700", active && type === "ingreso");
+        b.classList.toggle("border-red-500", active && type === "egreso");
+        b.classList.toggle("bg-red-50", active && type === "egreso");
+        b.classList.toggle("text-red-700", active && type === "egreso");
+        b.classList.toggle("border-slate-300", !active);
+        b.classList.toggle("bg-white", !active);
+        b.classList.toggle("text-slate-700", !active);
+      });
+    });
+  });
+
+  bind("#cash-movement-form", "submit", event => {
+    event.preventDefault();
+    const type = $("#cash-movement-type").value;
+    const amount = Number($("#cash-movement-amount")?.value);
+    const reason = ($("#cash-movement-reason")?.value || "").trim();
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      toast("El monto debe ser mayor a 0.");
+      $("#cash-movement-amount")?.focus();
+      return;
+    }
+    if (!reason) {
+      toast("Debes ingresar un motivo.");
+      $("#cash-movement-reason")?.focus();
+      return;
+    }
+
+    const cash = loadCash();
+    if (!cash.current) {
+      toast("Primero debes abrir la caja.");
+      return;
+    }
+
+    cash.current.movements = cash.current.movements || [];
+    cash.current.movements.push({
+      id: Date.now() + Math.random(),
+      date: new Date().toISOString(),
+      type: type === "egreso" ? "egreso" : "ingreso",
+      amount,
+      reason
+    });
+    saveCash(cash);
+    closeCashMovementModal();
+    renderCash();
+    toast(type === "egreso" ? "Egreso registrado." : "Ingreso registrado.");
+  });
 
   // ============================================================
   // Cerrar sesión
