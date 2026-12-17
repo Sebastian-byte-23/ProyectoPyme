@@ -122,6 +122,13 @@ async function seedProducts(count = 40, seed = 12345) {
 
   console.log(`[seed] Productos creados: ${created}, omitidos: ${skipped}`);
 
+  if (created === 0 && skipped > 0) {
+    console.error(
+      "[seed] Ningún producto se pudo crear. Revisa los errores de arriba. " +
+      "Probablemente el backend (createProduct) está fallando."
+    );
+  }
+
   if (typeof refresh === "function") {
     await refresh();
   }

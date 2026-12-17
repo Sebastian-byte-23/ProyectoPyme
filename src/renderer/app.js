@@ -558,6 +558,22 @@ function init() {
     openModal();
   });
 
+  // Generar productos de prueba
+  bind("#seed-products", "click", async () => {
+    if (typeof window.seedProducts !== "function") {
+      toast("El script de seed no está cargado.");
+      return;
+    }
+    toast("Generando productos de prueba...");
+    try {
+      const result = await window.seedProducts(40);
+      toast(`Listo: ${result.created} creados, ${result.skipped} omitidos.`);
+    } catch (error) {
+      console.error("[seed] Error:", error);
+      toast("No se pudieron generar los productos de prueba.");
+    }
+  });
+
   // Cerrar ventanas
   bind("#close-product-modal", "click", closeModal);
   bind("#cancel-product", "click", closeModal);
