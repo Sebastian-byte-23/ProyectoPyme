@@ -1829,6 +1829,206 @@
       background-color: #818cf8 !important;
     }
 
+    /* ============================================================
+       Reportes — contraste y legibilidad (modo claro y oscuro)
+       ============================================================ */
+    .report-card {
+      border-radius: 1rem;
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-surface);
+      box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.08);
+      transition: border-color 180ms ease, box-shadow 180ms ease;
+    }
+
+    .report-card:hover {
+      border-color: var(--accent);
+      box-shadow: 0 4px 12px -2px rgb(79 70 229 / 0.15);
+    }
+
+    .report-card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+
+    .report-card-subtitle {
+      margin-top: 0.25rem;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* Ejes y etiquetas de los SVG */
+    .report-axis-line {
+      stroke: var(--border-strong);
+    }
+
+    .report-axis-label {
+      fill: var(--text-muted);
+    }
+
+    .report-axis-value {
+      fill: var(--text-primary);
+    }
+
+    /* Dona */
+    .report-donut-track {
+      stroke: var(--border-subtle);
+    }
+
+    .report-donut-total {
+      fill: var(--text-primary);
+    }
+
+    .report-donut-caption {
+      fill: var(--text-muted);
+    }
+
+    .report-donut-legend {
+      border-radius: 0.5rem;
+    }
+
+    .report-donut-legend:hover {
+      background-color: var(--accent-soft);
+    }
+
+    .report-legend-label {
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .report-legend-value {
+      color: var(--text-primary);
+      font-weight: 700;
+    }
+
+    /* Barras horizontales */
+    .report-hbar:hover {
+      background-color: var(--accent-soft);
+    }
+
+    .report-hbar-label {
+      color: var(--text-primary);
+    }
+
+    .report-hbar-value {
+      color: var(--text-primary);
+    }
+
+    .report-hbar-track {
+      background-color: var(--border-subtle);
+    }
+
+    /* Panel de detalle */
+    .report-detail-panel {
+      border: 1px solid var(--accent);
+      background-color: var(--accent-soft);
+      color: var(--text-primary);
+    }
+
+    .report-detail-title {
+      color: var(--text-primary);
+    }
+
+    .report-detail-close {
+      color: var(--text-muted);
+      background-color: transparent;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+
+    .report-detail-close:hover {
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+    }
+
+    .report-detail-label {
+      color: var(--text-secondary);
+    }
+
+    .report-detail-value {
+      color: var(--text-primary);
+    }
+
+    /* Tabla de clientes con deuda */
+    .report-table thead {
+      background-color: transparent !important;
+      color: var(--text-muted) !important;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .report-table thead th {
+      color: var(--text-muted) !important;
+      font-size: 0.6875rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .report-table tbody tr {
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .report-table tbody tr:last-child {
+      border-bottom: none;
+    }
+
+    .report-table-name {
+      color: var(--text-primary);
+    }
+
+    .report-table-phone {
+      color: var(--text-secondary);
+    }
+
+    .report-table-debt {
+      color: var(--warning);
+    }
+
+    /* Tooltip */
+    .report-tooltip {
+      position: fixed;
+      z-index: 9999;
+      pointer-events: none;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 12px;
+      line-height: 1.4;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
+      opacity: 0;
+      transform: translate(-50%, -120%);
+      transition: opacity 120ms ease;
+      max-width: 260px;
+      white-space: nowrap;
+      border: 1px solid #334155;
+    }
+
+    html.dark .report-tooltip {
+      background: #f8fafc;
+      color: #0f172a;
+      border-color: #cbd5e1;
+    }
+
+    /* Modo oscuro: refuerza contraste de las tarjetas de reportes */
+    html.dark .report-card {
+      background-color: var(--bg-surface);
+      border-color: var(--border-strong);
+    }
+
+    html.dark .report-card:hover {
+      border-color: var(--accent);
+    }
+
+    html.dark .report-detail-panel {
+      background-color: #1e1b4b;
+      border-color: #6366f1;
+    }
+
+    html.dark .report-donut-legend:hover,
+    html.dark .report-hbar:hover {
+      background-color: #312e81;
+    }
+
     /* Respeto por preferencias de movimiento reducido */
     @media (prefers-reduced-motion: reduce) {
       .stat-card,

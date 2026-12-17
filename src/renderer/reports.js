@@ -50,23 +50,7 @@
     if (tooltipEl) return tooltipEl;
     tooltipEl = document.createElement("div");
     tooltipEl.id = "reports-tooltip";
-    tooltipEl.style.cssText = `
-      position: fixed;
-      z-index: 9999;
-      pointer-events: none;
-      padding: 8px 10px;
-      border-radius: 8px;
-      background: rgba(15, 23, 42, 0.95);
-      color: #f8fafc;
-      font-size: 12px;
-      line-height: 1.35;
-      box-shadow: 0 10px 25px -5px rgba(0,0,0,0.35);
-      opacity: 0;
-      transform: translate(-50%, -120%);
-      transition: opacity 120ms ease;
-      max-width: 240px;
-      white-space: nowrap;
-    `;
+    tooltipEl.className = "report-tooltip";
     document.body.appendChild(tooltipEl);
     return tooltipEl;
   }
@@ -91,17 +75,17 @@
     if (existing) existing.remove();
 
     const panel = document.createElement("div");
-    panel.className = "report-detail-panel mt-4 rounded-xl border border-indigo-200 bg-indigo-50/60 p-4 text-sm";
+    panel.className = "report-detail-panel mt-4 rounded-xl p-4 text-sm";
     panel.innerHTML = `
-      <div class="mb-2 flex items-center justify-between gap-2">
-        <p class="font-semibold text-slate-900">${esc(title)}</p>
-        <button type="button" class="report-detail-close rounded-lg px-2 py-0.5 text-xs font-semibold text-slate-500 hover:bg-white hover:text-slate-800">Cerrar ✕</button>
+      <div class="mb-3 flex items-center justify-between gap-2">
+        <p class="report-detail-title font-semibold">${esc(title)}</p>
+        <button type="button" class="report-detail-close rounded-lg px-2 py-1 text-xs font-semibold">Cerrar ✕</button>
       </div>
-      <div class="space-y-1">
+      <div class="space-y-1.5">
         ${rows.map(r => `
-          <div class="flex items-center justify-between gap-3">
-            <span class="text-slate-600">${esc(r.label)}</span>
-            <span class="font-semibold text-slate-900">${r.value}</span>
+          <div class="report-detail-row flex items-center justify-between gap-3">
+            <span class="report-detail-label">${esc(r.label)}</span>
+            <span class="report-detail-value font-semibold">${r.value}</span>
           </div>
         `).join("")}
       </div>
@@ -111,7 +95,7 @@
   }
 
   // ---------- Gráfico de barras verticales ----------
-  function barChartSVG(data, { height = 220, color = "#6366f1", labelColor = "#64748b" } = {}) {
+  function barChartSVG(data, { height = 220, color = "#6366f1" } = {}) {
     if (!data.length) {
       return `<p class="py-8 text-center text-sm text-slate-500">Sin datos para mostrar.</p>`;
     }
@@ -131,13 +115,13 @@
       return `
         <g class="report-bar" data-chart="category" data-label="${esc(d.label)}" data-value="${d.value}"
            style="cursor:pointer">
-          <rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="4" fill="${color}" opacity="0.85"
+          <rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="4" fill="${color}" opacity="0.9"
             class="report-bar-rect" style="transition: opacity 150ms ease, transform 150ms ease; transform-origin: ${x + barW / 2}px ${padT + chartH}px;">
           </rect>
           <text x="${x + barW / 2}" y="${padT + chartH + 16}" text-anchor="middle"
-            font-size="10" fill="${labelColor}" style="pointer-events:none">${esc(label)}</text>
-          <text x="${x + barW / 2}" y="${y - 4}" text-anchor="middle"
-            font-size="10" font-weight="600" fill="${labelColor}" style="pointer-events:none">${fmtNum(d.value, 0)}</text>
+            font-size="11" font-weight="500" class="report-axis-label" style="pointer-events:none">${esc(label)}</text>
+          <text x="${x + barW / 2}" y="${y - 6}" text-anchor="middle"
+            font-size="11" font-weight="700" class="report-axis-value" style="pointer-events:none">${fmtNum(d.value, 0)}</text>
         </g>
       `;
     }).join("");
@@ -145,7 +129,7 @@
     return `
       <svg viewBox="0 0 ${width} ${height}" class="w-full" role="img" aria-label="Gráfico de barras">
         <line x1="${padL}" y1="${padT + chartH}" x2="${width - padR}" y2="${padT + chartH}"
-          stroke="#cbd5e1" stroke-width="1"/>
+          class="report-axis-line" stroke-width="1"/>
         ${bars}
       </svg>
     `;
@@ -180,23 +164,23 @@
     }).join("");
 
     const legend = segments.map(seg => `
-      <div class="report-donut-legend flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-xs transition hover:bg-slate-100"
+      <div class="report-donut-legend flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-xs transition"
            data-chart="stock" data-label="${esc(seg.label)}" data-value="${seg.value}">
-        <span class="inline-block h-3 w-3 rounded-sm" style="background:${seg.color}"></span>
-        <span class="text-slate-600">${esc(seg.label)}</span>
-        <span class="ml-auto font-semibold text-slate-800">${fmtNum(seg.value, 0)}</span>
+        <span class="inline-block h-3 w-3 shrink-0 rounded-sm" style="background:${seg.color}"></span>
+        <span class="report-legend-label">${esc(seg.label)}</span>
+        <span class="report-legend-value ml-auto">${fmtNum(seg.value, 0)}</span>
       </div>
     `).join("");
 
     return `
       <div class="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
         <svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" class="shrink-0" role="img" aria-label="Gráfico de dona">
-          <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#e2e8f0" stroke-width="${thickness}"/>
+          <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" class="report-donut-track" stroke-width="${thickness}"/>
           ${arcs}
-          <text x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="20" font-weight="700" fill="#0f172a">${fmtNum(total, 0)}</text>
-          <text x="${cx}" y="${cy + 14}" text-anchor="middle" font-size="10" fill="#64748b">TOTAL</text>
+          <text x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="22" font-weight="700" class="report-donut-total">${fmtNum(total, 0)}</text>
+          <text x="${cx}" y="${cy + 16}" text-anchor="middle" font-size="10" font-weight="600" class="report-donut-caption">TOTAL</text>
         </svg>
-        <div class="flex w-full flex-col gap-1.5">${legend}</div>
+        <div class="flex w-full flex-col gap-1">${legend}</div>
       </div>
     `;
   }
@@ -225,20 +209,20 @@
     const dots = coords.map(c => `
       <g class="report-line-point" data-chart="sales" data-label="${esc(c.label)}" data-value="${c.value}"
          style="cursor:pointer">
-        <circle cx="${c.x}" cy="${c.y}" r="10" fill="transparent"/>
-        <circle cx="${c.x}" cy="${c.y}" r="4" fill="${color}"
+        <circle cx="${c.x}" cy="${c.y}" r="12" fill="transparent"/>
+        <circle cx="${c.x}" cy="${c.y}" r="5" fill="${color}" stroke="#fff" stroke-width="2"
           class="report-line-dot" style="transition: r 150ms ease, opacity 150ms ease;"/>
-        <text x="${c.x}" y="${padT + chartH + 16}" text-anchor="middle"
-          font-size="10" fill="#64748b" style="pointer-events:none">${esc(c.label)}</text>
+        <text x="${c.x}" y="${padT + chartH + 18}" text-anchor="middle"
+          font-size="11" font-weight="500" class="report-axis-label" style="pointer-events:none">${esc(c.label)}</text>
       </g>
     `).join("");
 
     return `
       <svg viewBox="0 0 ${width} ${height}" class="w-full" role="img" aria-label="Gráfico de líneas">
         <line x1="${padL}" y1="${padT + chartH}" x2="${width - padR}" y2="${padT + chartH}"
-          stroke="#cbd5e1" stroke-width="1"/>
-        <path d="${area}" fill="${color}" opacity="0.12"/>
-        <path d="${path}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+          class="report-axis-line" stroke-width="1"/>
+        <path d="${area}" fill="${color}" opacity="0.18"/>
+        <path d="${path}" fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
         ${dots}
       </svg>
     `;
@@ -253,13 +237,13 @@
     return data.map(d => {
       const pct = (d.value / max) * 100;
       return `
-        <div class="report-hbar mb-2 cursor-pointer rounded-lg p-1 transition hover:bg-slate-50"
+        <div class="report-hbar mb-2 cursor-pointer rounded-lg p-2 transition"
              data-chart="top" data-label="${esc(d.label)}" data-value="${d.value}">
-          <div class="mb-1 flex items-center justify-between text-xs">
-            <span class="truncate font-medium text-slate-700">${esc(d.label)}</span>
-            <span class="ml-2 shrink-0 font-semibold text-slate-900">${fmtMoney(d.value)}</span>
+          <div class="mb-1.5 flex items-center justify-between gap-2 text-xs">
+            <span class="report-hbar-label truncate font-semibold">${esc(d.label)}</span>
+            <span class="report-hbar-value ml-2 shrink-0 font-bold">${fmtMoney(d.value)}</span>
           </div>
-          <div class="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+          <div class="report-hbar-track h-2.5 w-full overflow-hidden rounded-full">
             <div class="h-full rounded-full report-hbar-fill" style="width:${pct}%;background:${color};transition: width 300ms ease, filter 150ms ease;"></div>
           </div>
         </div>
@@ -382,17 +366,17 @@
     container.innerHTML = `
       <!-- Gráficos principales -->
       <section class="grid gap-4 lg:grid-cols-2">
-        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h3 class="font-semibold text-slate-900">Productos por categoría</h3>
-          <p class="mt-1 text-xs text-slate-500">Cantidad de productos registrados en cada categoría.</p>
+        <article class="report-card p-5">
+          <h3 class="report-card-title">Productos por categoría</h3>
+          <p class="report-card-subtitle">Cantidad de productos registrados en cada categoría.</p>
           <div class="mt-4">
             ${barChartSVG(data.categoryData)}
           </div>
         </article>
 
-        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h3 class="font-semibold text-slate-900">Estado del stock</h3>
-          <p class="mt-1 text-xs text-slate-500">Distribución de productos según disponibilidad.</p>
+        <article class="report-card p-5">
+          <h3 class="report-card-title">Estado del stock</h3>
+          <p class="report-card-subtitle">Distribución de productos según disponibilidad.</p>
           <div class="mt-4">
             ${donutChartSVG(data.stockSegments)}
           </div>
@@ -400,9 +384,9 @@
       </section>
 
       <!-- Ventas últimos 7 días -->
-      <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h3 class="font-semibold text-slate-900">Ventas de los últimos 7 días</h3>
-        <p class="mt-1 text-xs text-slate-500">Evolución diaria del total vendido.</p>
+      <section class="report-card p-5">
+        <h3 class="report-card-title">Ventas de los últimos 7 días</h3>
+        <p class="report-card-subtitle">Evolución diaria del total vendido.</p>
         <div class="mt-4">
           ${lineChartSVG(data.days)}
         </div>
@@ -410,33 +394,33 @@
 
       <!-- Top productos + clientes con deuda -->
       <section class="grid gap-4 lg:grid-cols-2">
-        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h3 class="font-semibold text-slate-900">Top 5 productos por valor en stock</h3>
-          <p class="mt-1 text-xs text-slate-500">Productos con mayor capital inmovilizado.</p>
+        <article class="report-card p-5">
+          <h3 class="report-card-title">Top 5 productos por valor en stock</h3>
+          <p class="report-card-subtitle">Productos con mayor capital inmovilizado.</p>
           <div class="mt-4">
             ${hBarChartSVG(data.topProducts)}
           </div>
         </article>
 
-        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h3 class="font-semibold text-slate-900">Clientes con deuda</h3>
-          <p class="mt-1 text-xs text-slate-500">Saldos pendientes por cliente.</p>
+        <article class="report-card p-5">
+          <h3 class="report-card-title">Clientes con deuda</h3>
+          <p class="report-card-subtitle">Saldos pendientes por cliente.</p>
           <div class="mt-4 max-h-64 overflow-auto">
             ${data.clientsWithDebt.length
-              ? `<table class="w-full text-left text-sm">
-                  <thead class="text-xs uppercase tracking-wide text-slate-500">
+              ? `<table class="report-table w-full text-left text-sm">
+                  <thead>
                     <tr>
                       <th class="pb-2 font-semibold">Cliente</th>
                       <th class="pb-2 font-semibold">Teléfono</th>
                       <th class="pb-2 text-right font-semibold">Saldo</th>
                     </tr>
                   </thead>
-                  <tbody class="divide-y divide-slate-100">
+                  <tbody>
                     ${data.clientsWithDebt.map(c => `
                       <tr>
-                        <td class="py-2 font-medium text-slate-800">${esc(c.name)}</td>
-                        <td class="py-2 text-slate-600">${esc(c.phone)}</td>
-                        <td class="py-2 text-right font-semibold text-amber-700">${fmtMoney(c.balance)}</td>
+                        <td class="report-table-name py-2 font-medium">${esc(c.name)}</td>
+                        <td class="report-table-phone py-2">${esc(c.phone)}</td>
+                        <td class="report-table-debt py-2 text-right font-semibold">${fmtMoney(c.balance)}</td>
                       </tr>
                     `).join("")}
                   </tbody>
