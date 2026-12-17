@@ -36,12 +36,22 @@ function saveSales(sales) {
 
 function recordSale({ total, method, items }) {
   const sales = loadSales();
+  const itemsDetail = Array.isArray(items)
+    ? items.map(({ product, qty }) => ({
+        id: product?.id ?? null,
+        name: product?.name || "Producto",
+        qty: Number(qty) || 0,
+        unit: product?.unit === "kg" ? "kg" : "un.",
+        price: Number(product?.sale_price) || 0
+      }))
+    : [];
   sales.push({
     id: Date.now(),
     date: new Date().toISOString(),
     total: Number(total) || 0,
     method: method || "efectivo",
-    items: Array.isArray(items) ? items.length : 0
+    items: itemsDetail.length,
+    itemsDetail
   });
   saveSales(sales);
 }

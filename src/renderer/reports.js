@@ -229,7 +229,7 @@
   }
 
   // ---------- Gráfico de barras horizontales ----------
-  function hBarChartSVG(data, { color = "#8b5cf6" } = {}) {
+  function hBarChartSVG(data, { color = "#8b5cf6", chartKey = "top", valueFormatter = fmtMoney } = {}) {
     if (!data.length) {
       return `<p class="py-8 text-center text-sm text-slate-500">Sin datos para mostrar.</p>`;
     }
@@ -238,10 +238,10 @@
       const pct = (d.value / max) * 100;
       return `
         <div class="report-hbar mb-2 cursor-pointer rounded-lg p-2 transition"
-             data-chart="top" data-label="${esc(d.label)}" data-value="${d.value}">
+             data-chart="${chartKey}" data-label="${esc(d.label)}" data-value="${d.value}">
           <div class="mb-1.5 flex items-center justify-between gap-2 text-xs">
             <span class="report-hbar-label truncate font-semibold">${esc(d.label)}</span>
-            <span class="report-hbar-value ml-2 shrink-0 font-bold">${fmtMoney(d.value)}</span>
+            <span class="report-hbar-value ml-2 shrink-0 font-bold">${valueFormatter(d)}</span>
           </div>
           <div class="report-hbar-track h-2.5 w-full overflow-hidden rounded-full">
             <div class="h-full rounded-full report-hbar-fill" style="width:${pct}%;background:${color};transition: width 300ms ease, filter 150ms ease;"></div>
@@ -327,6 +327,42 @@
       .sort((a, b) => b.value - a.value)
       .slice(0, 5);
 
+    // Top 5 productos más vendidos del mes actual (por cantidad)
+    const now = new Date();
+    const monthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+    const monthSales = sales.filter(s => String(s.date || "").slice(0, 7) === monthPrefix);
+
+    const soldByProduct = {};
+    monthSales.forEach(s => {
+      const detail = Array.isArray(s.itemsDetail) ? s.itemsDetail : [];
+      detail.forEach(it => {
+        const key = it.id != null ? `id:${it.id}` : `name:${it.name}`;
+        if (!soldByProduct[key]) {
+          soldByProduct[key] = {
+            name: it.name || "Producto",
+            unit: it.unit === "kg" ? "kg" : "un.",
+            qty: 0,
+            amount: 0
+          };
+        }
+        soldByProduct[key].qty += Number(it.qty) || 0;
+        soldByProduct[key].amount += (Number(it.qty) || 0) * (Number(it.price) || 0);
+      });
+    });
+
+    const topSoldThisMonth = Object.values(soldByProduct)
+      .filter(p => p.qty > 0)
+      .sort((a, b) => b.qty - a.qty)
+      .slice(0, 5)
+      .map(p => ({
+        label: p.name,
+        value: p.qty,
+        unit: p.unit,
+        amount: p.amount
+      }));
+
+    const monthLabel = now.toLocaleDateString("es-CL", { month: "long", year: "numeric" });
+
     // Clientes con deuda
     const clientsWithDebt = clients.map(c => {
       const bal = clientMovements
@@ -351,6 +387,8 @@
       stockSegments,
       days,
       topProducts,
+      topSoldThisMonth,
+      monthLabel,
       clientsWithDebt
     };
   }
@@ -389,6 +427,19 @@
         <p class="report-card-subtitle">Evolución diaria del total vendido.</p>
         <div class="mt-4">
           ${lineChartSVG(data.days)}
+        </div>
+      </section>
+
+      <!-- Producto más vendido del mes -->
+      <section class="report-card p-5">
+        <h3 class="report-card-title">Productos más vendidos del mes</h3>
+        <p class="report-card-subtitle">Top 5 por cantidad vendida en ${esc(data.monthLabel)}.</p>
+        <div class="mt-4">
+          ${hBarChartSVG(data.topSoldThisMonth, {
+            color: "#10b981",
+            chartKey: "topsold",
+            valueFormatter: d => `${fmtNum(d.value, 2)} ${d.unit === "kg" ? "kg" : "un."}`
+          })}
         </div>
       </section>
 
@@ -461,6 +512,10 @@
         html = `<strong>${esc(label)}</strong><br>${fmtMoney(value)}`;
       } else if (chart === "top") {
         html = `<strong>${esc(label)}</strong><br>${fmtMoney(value)} en stock`;
+      } else if (chart === "topsold") {
+        const item = computeReportData().topSoldThisMonth.find(p => p.label === label);
+        const unit = item?.unit === "kg" ? "kg" : "un.";
+        html = `<strong>${esc(label)}</strong><br>${fmtNum(value, 2)} ${unit} vendidos<br>${fmtMoney(item?.amount || 0)}`;
       }
 
       showTooltip(html, event.clientX, event.clientY);
@@ -572,6 +627,15 @@
             { label: "Valor en stock (venta)", value: fmtMoney((Number(product.stock) || 0) * (Number(product.sale_price) || 0)) }
           ];
         }
+      } else if (chart === "topsold") {
+        const item = data.topSoldThisMonth.find(p => p.label === label);
+        const unit = item?.unit === "kg" ? "kg" : "un.";
+        title = `Más vendido: ${label}`;
+        rows = [
+          { label: "Cantidad vendida en el mes", value: `${fmtNum(value, 2)} ${unit}` },
+          { label: "Monto total vendido", value: fmtMoney(item?.amount || 0) },
+          { label: "Mes analizado", value: data.monthLabel }
+        ];
       }
 
       renderDetailPanel(article, title, rows);
