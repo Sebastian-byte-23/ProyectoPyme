@@ -1180,8 +1180,8 @@ function init() {
       breadcrumb: "Resumen"
     },
     inventario: {
-      viewId: "view-resumen",
-      title: "Panel principal",
+      viewId: "view-inventario",
+      title: "Inventario",
       breadcrumb: "Inventario"
     },
     pos: {
@@ -1201,7 +1201,7 @@ function init() {
     const config = VIEWS[sectionId] || VIEWS.resumen;
 
     // Oculta todas las vistas
-    document.querySelectorAll("#view-resumen, #view-pos").forEach(view => {
+    document.querySelectorAll("#view-resumen, #view-inventario, #view-pos").forEach(view => {
       view.classList.add("hidden");
     });
 
