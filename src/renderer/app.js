@@ -403,6 +403,9 @@ function renderProducts() {
       <tr>
         <td colspan="7" class="px-5 py-12 text-center text-slate-400">
           No hay productos para mostrar.
+          <div class="mt-2 text-xs text-slate-400">
+            (Si ya ejecutaste el seed, revisa la consola con F12 → Console para ver qué devolvió getProducts)
+          </div>
         </td>
       </tr>
     `;
@@ -480,7 +483,7 @@ async function refresh() {
     ]);
 
     console.log("[refresh] typeof loadedProducts:", typeof loadedProducts);
-    console.log("[refresh] loadedProducts:", loadedProducts);
+    console.log("[refresh] loadedProducts (JSON):", JSON.stringify(loadedProducts));
     console.log("[refresh] loadedProducts?.length:", loadedProducts?.length);
     console.log("[refresh] Stats:", stats);
     console.log("[refresh] Movimientos:", movements);
@@ -491,6 +494,13 @@ async function refresh() {
       list = list.data || list.products || list.rows || [];
     }
     products = Array.isArray(list) ? list : [];
+
+    if (!products.length) {
+      console.warn(
+        "[refresh] getProducts() no devolvió productos. Valor crudo:",
+        loadedProducts
+      );
+    }
 
     if ($("#stat-products")) $("#stat-products").textContent = stats?.products ?? 0;
     if ($("#stat-low-stock")) $("#stat-low-stock").textContent = stats?.lowStock ?? 0;
