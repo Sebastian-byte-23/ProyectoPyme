@@ -3,6 +3,8 @@ const $ = (selector) => document.querySelector(selector);
 
 let products = [];
 let editingProductId = null;
+let currentPage = 1;
+const PAGE_SIZE = 50;
 
 const CATEGORIES_KEY = "inventory.categories";
 const DEFAULT_CATEGORIES = ["General", "Abarrotes", "Bebidas", "Lácteos", "Limpieza"];
@@ -310,8 +312,6 @@ function closeMovementModal() {
 }
 
 function renderProducts() {
-  console.log("[renderProducts] Llamado con", products.length, "productos");
-
   const searchInput = $("#search-products");
   const query = (searchInput?.value || "")
     .trim()
@@ -326,11 +326,32 @@ function renderProducts() {
     })
     .sort((a, b) => Number(b.id) - Number(a.id));
 
-  $("#products-count").textContent =
-    `${filtered.length} ${filtered.length === 1 ? "producto" : "productos"}`;
+  const total = filtered.length;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
-  $("#products-table").innerHTML = filtered.length
-    ? filtered.map((product, index) => {
+  if (currentPage > totalPages) currentPage = totalPages;
+  if (currentPage < 1) currentPage = 1;
+
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const pageItems = filtered.slice(start, start + PAGE_SIZE);
+
+  $("#products-count").textContent =
+    `${total} ${total === 1 ? "producto" : "productos"}`;
+
+  const pageInfo = $("#products-page-info");
+  if (pageInfo) {
+    pageInfo.textContent = total
+      ? `Página ${currentPage} de ${totalPages}`
+      : "Página 1";
+  }
+
+  const prevBtn = $("#products-prev");
+  const nextBtn = $("#products-next");
+  if (prevBtn) prevBtn.disabled = currentPage <= 1;
+  if (nextBtn) nextBtn.disabled = currentPage >= totalPages;
+
+  $("#products-table").innerHTML = pageItems.length
+    ? pageItems.map((product, index) => {
         const low = Number(product.stock) <= Number(product.min_stock);
 
         const quantity = Number(product.stock).toLocaleString(
@@ -345,7 +366,7 @@ function renderProducts() {
                 ${escapeHtml(product.name)}
               </p>
               <p class="mt-0.5 text-xs text-slate-500">
-                ID #${index + 1}
+                ID #${start + index + 1}
               </p>
             </td>
 
@@ -659,7 +680,23 @@ function init() {
   let searchTimer = null;
   bind("#search-products", "input", () => {
     clearTimeout(searchTimer);
-    searchTimer = setTimeout(renderProducts, 200);
+    searchTimer = setTimeout(() => {
+      currentPage = 1;
+      renderProducts();
+    }, 200);
+  });
+
+  // Paginación
+  bind("#products-prev", "click", () => {
+    if (currentPage > 1) {
+      currentPage--;
+      renderProducts();
+    }
+  });
+
+  bind("#products-next", "click", () => {
+    currentPage++;
+    renderProducts();
   });
 
   // Actualizar margen en vivo
