@@ -405,14 +405,11 @@ function renderProducts() {
       }).join("")
     : `
       <tr>
-        <td colspan="7" class="px-5 py-12 text-center text-slate-400">
-          No hay productos para mostrar.
-          <div class="mt-2 text-xs text-slate-400">
-            (Si ya ejecutaste el seed, revisa la consola con F12 → Console para ver qué devolvió getProducts)
-          </div>
-          <div class="mt-3 text-xs text-slate-500">
-            Diagnóstico: products.length = ${products.length}
-          </div>
+        <td colspan="7" class="px-5 py-12 text-center">
+          <p class="text-base font-semibold text-slate-700">No se encontraron productos</p>
+          <p class="mt-1 text-sm text-slate-500">
+            Prueba con otro término de búsqueda o agrega un nuevo producto.
+          </p>
         </td>
       </tr>
     `;
@@ -507,14 +504,16 @@ async function refresh() {
         "[refresh] getProducts() no devolvió productos. Valor crudo:",
         loadedProducts
       );
-      // Mostrar el valor crudo en la tabla para diagnóstico
       const table = $("#products-table");
       if (table) {
         table.innerHTML = `
           <tr>
-            <td colspan="7" class="px-5 py-8 text-center text-xs text-slate-500">
-              <p class="mb-2 font-semibold text-slate-700">Diagnóstico: getProducts() devolvió:</p>
-              <pre class="overflow-auto rounded bg-slate-100 p-3 text-left">${escapeHtml(JSON.stringify(loadedProducts, null, 2))}</pre>
+            <td colspan="7" class="px-5 py-12 text-center">
+              <p class="text-base font-semibold text-slate-700">Aún no tienes productos registrados</p>
+              <p class="mt-1 text-sm text-slate-500">
+                Usa el botón <span class="font-semibold text-indigo-600">"Agregar producto"</span> para crear tu primer producto,
+                o <span class="font-semibold text-indigo-600">"Generar productos de prueba"</span> para llenar el inventario automáticamente.
+              </p>
             </td>
           </tr>
         `;
