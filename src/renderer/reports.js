@@ -356,6 +356,18 @@
     const topProducts = allByStockValue.slice(0, 5);
     const topProductsTotal = allByStockValue.reduce((s, p) => s + p.value, 0);
 
+    // Top 5 productos con menos stock (ordenados de menor a mayor)
+    const lowestStockProducts = products
+      .map(p => ({
+        label: p.name,
+        value: Number(p.stock) || 0,
+        unit: p.unit === "kg" ? "kg" : "un.",
+        minStock: Number(p.min_stock) || 0,
+        category: p.category || "General"
+      }))
+      .sort((a, b) => a.value - b.value)
+      .slice(0, 5);
+
     // Top 5 productos más vendidos del mes actual (por cantidad)
     const now = new Date();
     const monthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
@@ -417,6 +429,7 @@
       days,
       topProducts,
       topProductsTotal,
+      lowestStockProducts,
       topSoldThisMonth,
       monthLabel,
       clientsWithDebt
@@ -469,6 +482,32 @@
             color: "#10b981",
             chartKey: "topsold",
             valueFormatter: d => `${fmtNum(d.value, 2)} ${d.unit === "kg" ? "kg" : "un."}`
+          })}
+        </div>
+      </section>
+
+      <!-- Productos con menos stock -->
+      <section class="report-card p-5">
+        <h3 class="report-card-title">Productos con menos stock</h3>
+        <p class="report-card-subtitle">
+          Top 5 productos con menor cantidad disponible en bodega.
+          ${data.lowestStockProducts.some(p => p.value <= 0)
+            ? `<strong class="text-red-600">Hay productos sin stock.</strong>`
+            : ""}
+        </p>
+        <div class="mt-4">
+          ${hBarChartSVG(data.lowestStockProducts, {
+            color: "#ef4444",
+            chartKey: "lowstock",
+            valueFormatter: d => `${fmtNum(d.value, 2)} ${d.unit === "kg" ? "kg" : "un."}`,
+            subtitleFn: d => {
+              const status = d.value <= 0
+                ? `<span class="report-hbar-status report-hbar-status-out">Sin stock</span>`
+                : d.value <= d.minStock
+                  ? `<span class="report-hbar-status report-hbar-status-low">Bajo mínimo (${fmtNum(d.minStock, 2)} ${d.unit})</span>`
+                  : `<span class="report-hbar-status report-hbar-status-ok">Sobre mínimo (${fmtNum(d.minStock, 2)} ${d.unit})</span>`;
+              return `${status} · ${esc(d.category)}`;
+            }
           })}
         </div>
       </section>
@@ -562,6 +601,15 @@
         const item = computeReportData().topSoldThisMonth.find(p => p.label === label);
         const unit = item?.unit === "kg" ? "kg" : "un.";
         html = `<strong>${esc(label)}</strong><br>${fmtNum(value, 2)} ${unit} vendidos<br>${fmtMoney(item?.amount || 0)}`;
+      } else if (chart === "lowstock") {
+        const item = computeReportData().lowestStockProducts.find(p => p.label === label);
+        const unit = item?.unit === "kg" ? "kg" : "un.";
+        const status = value <= 0
+          ? "Sin stock"
+          : value <= (item?.minStock || 0)
+            ? "Bajo mínimo"
+            : "Sobre mínimo";
+        html = `<strong>${esc(label)}</strong><br>${fmtNum(value, 2)} ${unit} disponibles<br>${status}`;
       }
 
       showTooltip(html, event.clientX, event.clientY);
@@ -687,6 +735,26 @@
           { label: "Monto total vendido", value: fmtMoney(item?.amount || 0) },
           { label: "Mes analizado", value: data.monthLabel }
         ];
+      } else if (chart === "lowstock") {
+        const product = getProducts().find(p => p.name === label);
+        const item = data.lowestStockProducts.find(p => p.label === label);
+        const unit = item?.unit === "kg" ? "kg" : "un.";
+        const status = value <= 0
+          ? "Sin stock"
+          : value <= (item?.minStock || 0)
+            ? "Bajo mínimo"
+            : "Sobre mínimo";
+        title = `Stock bajo: ${label}`;
+        rows = [
+          { label: "Stock actual", value: `${fmtNum(value, 2)} ${unit}` },
+          { label: "Alerta de reposición", value: `${fmtNum(item?.minStock || 0, 2)} ${unit}` },
+          { label: "Estado", value: status },
+          { label: "Categoría", value: item?.category || "General" }
+        ];
+        if (product) {
+          rows.push({ label: "Costo unitario", value: fmtMoney(product.cost_price) });
+          rows.push({ label: "Precio venta", value: fmtMoney(product.sale_price) });
+        }
       }
 
       renderDetailPanel(article, title, rows);
