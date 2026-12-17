@@ -11,6 +11,48 @@ let sortDir = "desc";
 const CATEGORIES_KEY = "inventory.categories";
 const DEFAULT_CATEGORIES = ["General", "Abarrotes", "Bebidas", "Lácteos", "Limpieza"];
 
+// ============================================================
+// Ventas: persistencia local para reflejar "Ventas de hoy"
+// ============================================================
+const SALES_KEY = "inventory.sales";
+
+function loadSales() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(SALES_KEY) || "[]");
+    if (Array.isArray(stored)) return stored;
+  } catch (error) {
+    console.warn("[loadSales] No se pudo leer localStorage:", error);
+  }
+  return [];
+}
+
+function saveSales(sales) {
+  try {
+    localStorage.setItem(SALES_KEY, JSON.stringify(sales));
+  } catch (error) {
+    console.warn("[saveSales] No se pudo guardar en localStorage:", error);
+  }
+}
+
+function recordSale({ total, method, items }) {
+  const sales = loadSales();
+  sales.push({
+    id: Date.now(),
+    date: new Date().toISOString(),
+    total: Number(total) || 0,
+    method: method || "efectivo",
+    items: Array.isArray(items) ? items.length : 0
+  });
+  saveSales(sales);
+}
+
+function getTodaySalesTotal() {
+  const today = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
+  return loadSales()
+    .filter(sale => String(sale.date || "").slice(0, 10) === today)
+    .reduce((sum, sale) => sum + (Number(sale.total) || 0), 0);
+}
+
 function loadCategories() {
   try {
     const stored = JSON.parse(localStorage.getItem(CATEGORIES_KEY) || "[]");
@@ -604,10 +646,16 @@ async function refresh() {
       v => money(v),
       "stockValue"
     );
+    // Ventas de hoy: combina lo que reporte el backend con las ventas
+    // registradas localmente desde el POS (para reflejar el acumulado del día).
+    const localTodaySales = getTodaySalesTotal();
+    const backendTodaySales = Number(stats?.todaySales ?? 0);
+    const todaySalesTotal = Math.max(backendTodaySales, localTodaySales);
+
     updateStatCard(
       '[data-stat="sales"]',
       "#stat-sales",
-      Number(stats?.todaySales ?? 0),
+      todaySalesTotal,
       v => money(v),
       "todaySales"
     );
@@ -1499,6 +1547,13 @@ function init() {
             stock: newStock
           });
         }
+
+        // Registra la venta localmente para reflejarla en "Ventas de hoy"
+        recordSale({
+          total,
+          method: posPaymentMethod,
+          items
+        });
 
         posCartItems.clear();
         posRenderCart();
