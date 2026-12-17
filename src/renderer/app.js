@@ -788,6 +788,9 @@ async function refresh() {
       renderProducts();
     }
 
+    // Actualiza el contenido de los paneles de detalle de las stat-cards
+    updateStatDetails(stats, todaySalesTotal);
+
   } catch (error) {
     console.error("[refresh] Error:", error);
     toast(friendlyError(error));
