@@ -574,9 +574,8 @@ function init() {
     button.textContent = "Generando...";
 
     const countInput = $("#seed-count");
-    let count = Number(countInput?.value);
+    let count = Math.floor(Number(countInput?.value));
     if (!Number.isFinite(count) || count < 1) count = 1;
-    if (count > 500) count = 500;
 
     toast(`Generando ${count} productos de prueba...`);
     try {
