@@ -597,6 +597,60 @@ function init() {
     }
   });
 
+  // Borrar todos los productos
+  bind("#delete-all-products", "click", async event => {
+    if (!products.length) {
+      toast("No hay productos para borrar.");
+      return;
+    }
+
+    const confirmed = confirm(
+      `¿Estás seguro de eliminar TODOS los productos (${products.length})? Esta acción no se puede deshacer.`
+    );
+    if (!confirmed) return;
+
+    const button = event.currentTarget;
+    if (button.disabled) return;
+
+    button.disabled = true;
+    button.classList.add("opacity-60", "cursor-not-allowed");
+    const originalText = button.textContent;
+    button.textContent = "Borrando...";
+
+    try {
+      const ids = products.map(p => p.id);
+      let deleted = 0;
+      let failed = 0;
+
+      const BATCH_SIZE = 5;
+      for (let i = 0; i < ids.length; i += BATCH_SIZE) {
+        const batch = ids.slice(i, i + BATCH_SIZE);
+        const results = await Promise.allSettled(
+          batch.map(id => window.inventoryAPI.deleteProduct(id))
+        );
+        results.forEach(r => {
+          if (r.status === "fulfilled") deleted++;
+          else failed++;
+        });
+        await new Promise(resolve => setTimeout(resolve, 0));
+      }
+
+      await refresh();
+      toast(
+        failed > 0
+          ? `Se borraron ${deleted} productos (${failed} fallaron).`
+          : `Se borraron ${deleted} productos.`
+      );
+    } catch (error) {
+      console.error("[delete-all] Error:", error);
+      toast(friendlyError(error));
+    } finally {
+      button.disabled = false;
+      button.classList.remove("opacity-60", "cursor-not-allowed");
+      button.textContent = originalText;
+    }
+  });
+
   // Cerrar ventanas
   bind("#close-product-modal", "click", closeModal);
   bind("#cancel-product", "click", closeModal);
