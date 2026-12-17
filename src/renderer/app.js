@@ -140,6 +140,127 @@ const lastStatValues = {
   todaySales: 0
 };
 
+// ============================================================
+// Detalle desplegable de las stat-cards
+// ============================================================
+function updateStatDetails(stats, todaySalesTotal) {
+  const lowStockProducts = products.filter(p => Number(p.stock) <= 5);
+  const totalProducts = products.length;
+  const totalStockUnits = products.reduce((sum, p) => sum + (Number(p.stock) || 0), 0);
+  const totalStockValue = products.reduce(
+    (sum, p) => sum + (Number(p.stock) || 0) * (Number(p.cost_price) || 0),
+    0
+  );
+  const totalSaleValue = products.reduce(
+    (sum, p) => sum + (Number(p.stock) || 0) * (Number(p.sale_price) || 0),
+    0
+  );
+  const potentialProfit = totalSaleValue - totalStockValue;
+
+  const sales = loadSales();
+  const today = new Date().toISOString().slice(0, 10);
+  const todaySales = sales.filter(s => String(s.date || "").slice(0, 10) === today);
+  const todayCount = todaySales.length;
+  const byMethod = todaySales.reduce((acc, s) => {
+    const m = s.method || "efectivo";
+    acc[m] = (acc[m] || 0) + (Number(s.total) || 0);
+    return acc;
+  }, {});
+
+  const details = {
+    products: `
+      <div class="stat-detail-row">
+        <span class="stat-detail-label">Total en catálogo</span>
+        <span class="stat-detail-value">${totalProducts.toLocaleString("es-CL")}</span>
+      </div>
+      <div class="stat-detail-row">
+        <span class="stat-detail-label">Unidades en stock</span>
+        <span class="stat-detail-value">${totalStockUnits.toLocaleString("es-CL", { maximumFractionDigits: 3 })}</span>
+      </div>
+      <div class="stat-detail-row">
+        <span class="stat-detail-label">Categorías activas</span>
+        <span class="stat-detail-value">${new Set(products.map(p => p.category).filter(Boolean)).size}</span>
+      </div>
+      <p class="stat-detail-hint">Haz clic de nuevo para cerrar.</p>
+    `,
+    "low-stock": `
+      <div class="stat-detail-row">
+        <span class="stat-detail-label">Productos con stock ≤ 5</span>
+        <span class="stat-detail-value">${lowStockProducts.length}</span>
+      </div>
+      ${lowStockProducts.slice(0, 3).map(p => `
+        <div class="stat-detail-row">
+          <span class="stat-detail-label truncate">${escapeHtml(p.name)}</span>
+          <span class="stat-detail-value">${Number(p.stock).toLocaleString("es-CL", { maximumFractionDigits: 3 })} ${p.unit === "kg" ? "kg" : "un."}</span>
+        </div>
+      `).join("")}
+      ${lowStockProducts.length > 3 ? `<p class="stat-detail-hint">y ${lowStockProducts.length - 3} más...</p>` : ""}
+      ${lowStockProducts.length === 0 ? `<p class="stat-detail-hint">Todo el inventario está sobre el umbral.</p>` : ""}
+    `,
+    "stock-value": `
+      <div class="stat-detail-row">
+        <span class="stat-detail-label">Valor a costo</span>
+        <span class="stat-detail-value">${money(totalStockValue)}</span>
+      </div>
+      <div class="stat-detail-row">
+        <span class="stat-detail-label">Valor a venta</span>
+        <span class="stat-detail-value">${money(totalSaleValue)}</span>
+      </div>
+      <div class="stat-detail-row">
+        <span class="stat-detail-label">Ganancia potencial</span>
+        <span class="stat-detail-value ${potentialProfit >= 0 ? "text-emerald-700" : "text-red-600"}">${money(potentialProfit)}</span>
+      </div>
+      <p class="stat-detail-hint">Calculado sobre el stock actual.</p>
+    `,
+    sales: `
+      <div class="stat-detail-row">
+        <span class="stat-detail-label">Ventas registradas hoy</span>
+        <span class="stat-detail-value">${todayCount}</span>
+      </div>
+      <div class="stat-detail-row">
+        <span class="stat-detail-label">Efectivo</span>
+        <span class="stat-detail-value">${money(byMethod.efectivo || 0)}</span>
+      </div>
+      <div class="stat-detail-row">
+        <span class="stat-detail-label">Débito</span>
+        <span class="stat-detail-value">${money(byMethod.debito || 0)}</span>
+      </div>
+      <div class="stat-detail-row">
+        <span class="stat-detail-label">Transferencia</span>
+        <span class="stat-detail-value">${money(byMethod.transferencia || 0)}</span>
+      </div>
+      <p class="stat-detail-hint">Total del día: ${money(todaySalesTotal)}</p>
+    `
+  };
+
+  document.querySelectorAll(".stat-detail").forEach(el => {
+    const key = el.dataset.detail;
+    if (details[key]) el.innerHTML = details[key];
+  });
+}
+
+function toggleStatDetail(card) {
+  if (!card) return;
+  const detail = card.querySelector(".stat-detail");
+  if (!detail) return;
+
+  const isOpen = !detail.classList.contains("hidden");
+  detail.classList.toggle("hidden", isOpen);
+  card.setAttribute("aria-expanded", isOpen ? "false" : "true");
+}
+
+function initStatCardToggles() {
+  document.querySelectorAll(".stat-card-clickable").forEach(card => {
+    card.addEventListener("click", () => toggleStatDetail(card));
+    card.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        toggleStatDetail(card);
+      }
+    });
+  });
+}
+
 function updateStatCard(cardSelector, valueSelector, newValue, formatter, key) {
   const card = document.querySelector(cardSelector);
   const valueEl = document.querySelector(valueSelector);
@@ -1617,6 +1738,9 @@ function init() {
       saveTheme(next);
     });
   }
+
+  // Inicializa los toggles de las stat-cards
+  initStatCardToggles();
 
   // Carga inicial: espera a que inventoryAPI esté disponible
   let attempts = 0;
