@@ -1205,6 +1205,76 @@ function init() {
   // Carrito: Map<productId, { product, qty }>
   const posCartItems = new Map();
 
+  // Método de pago seleccionado
+  let posPaymentMethod = "efectivo";
+
+  const PAYMENT_LABELS = {
+    efectivo: "Efectivo",
+    debito: "Débito",
+    transferencia: "Transferencia"
+  };
+
+  const posCashWrapper = $("#pos-cash-wrapper");
+  const posCashReceived = $("#pos-cash-received");
+  const posChange = $("#pos-change");
+
+  function posGetTotal() {
+    return Array.from(posCartItems.values())
+      .reduce((sum, { product, qty }) => sum + Number(product.sale_price) * qty, 0);
+  }
+
+  function posUpdateChange() {
+    if (!posChange) return;
+
+    const total = posGetTotal();
+    const received = Number(posCashReceived?.value) || 0;
+
+    if (received <= 0) {
+      posChange.innerHTML = `Vuelto: <span class="font-semibold text-slate-900">—</span>`;
+      return;
+    }
+
+    const change = received - total;
+    if (change < 0) {
+      posChange.innerHTML = `Falta: <span class="font-semibold text-red-600">${money(Math.abs(change))}</span>`;
+    } else {
+      posChange.innerHTML = `Vuelto: <span class="font-semibold text-emerald-700">${money(change)}</span>`;
+    }
+  }
+
+  function posSetPaymentMethod(method) {
+    if (!PAYMENT_LABELS[method]) return;
+    posPaymentMethod = method;
+
+    document.querySelectorAll(".pay-method").forEach(btn => {
+      const active = btn.dataset.payMethod === method;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-checked", active ? "true" : "false");
+    });
+
+    // El campo de efectivo recibido solo se muestra si el método es efectivo
+    if (posCashWrapper) {
+      posCashWrapper.classList.toggle("hidden", method !== "efectivo");
+    }
+
+    if (method !== "efectivo" && posCashReceived) {
+      posCashReceived.value = "";
+    }
+
+    posUpdateChange();
+  }
+
+  document.querySelectorAll(".pay-method").forEach(btn => {
+    btn.addEventListener("click", () => posSetPaymentMethod(btn.dataset.payMethod));
+  });
+
+  if (posCashReceived) {
+    posCashReceived.addEventListener("input", posUpdateChange);
+  }
+
+  // Inicializa el método por defecto
+  posSetPaymentMethod("efectivo");
+
   function posRenderResults(query) {
     if (!posResults) return;
 
@@ -1319,11 +1389,12 @@ function init() {
       }).join("");
     }
 
-    const total = Array.from(posCartItems.values())
-      .reduce((sum, { product, qty }) => sum + Number(product.sale_price) * qty, 0);
+    const total = posGetTotal();
 
     if (posTotal) posTotal.textContent = money(total);
     if (posCheckout) posCheckout.disabled = posCartItems.size === 0;
+
+    posUpdateChange();
   }
 
   function posAddToCart(productId) {
@@ -1433,13 +1504,28 @@ function init() {
       if (posCartItems.size === 0) return;
 
       const items = Array.from(posCartItems.values());
-      const total = items.reduce(
-        (sum, { product, qty }) => sum + Number(product.sale_price) * qty,
-        0
-      );
+      const total = posGetTotal();
+      const methodLabel = PAYMENT_LABELS[posPaymentMethod] || "Efectivo";
+
+      // Validación de efectivo: debe alcanzar para cubrir el total
+      let received = 0;
+      let change = 0;
+      if (posPaymentMethod === "efectivo") {
+        received = Number(posCashReceived?.value) || 0;
+        if (received < total) {
+          toast(`El efectivo recibido (${money(received)}) no alcanza para cubrir el total (${money(total)}).`);
+          posCashReceived?.focus();
+          return;
+        }
+        change = received - total;
+      }
+
+      const confirmMessage = posPaymentMethod === "efectivo"
+        ? `¿Confirmar venta por ${money(total)} en ${methodLabel}? Recibido: ${money(received)} · Vuelto: ${money(change)}. Se descontará el stock de ${items.length} producto(s).`
+        : `¿Confirmar venta por ${money(total)} con pago en ${methodLabel}? Se descontará el stock de ${items.length} producto(s).`;
 
       const confirmed = await confirmDialog(
-        `¿Confirmar venta por ${money(total)}? Se descontará el stock de ${items.length} producto(s).`,
+        confirmMessage,
         { title: "Confirmar venta", acceptText: "Cobrar" }
       );
       if (!confirmed) return;
@@ -1461,9 +1547,15 @@ function init() {
         posRenderCart();
         if (posSearch) posSearch.value = "";
         posRenderResults("");
+        if (posCashReceived) posCashReceived.value = "";
+        posUpdateChange();
 
         await refresh();
-        toast(`Venta registrada por ${money(total)}.`);
+
+        const successMessage = posPaymentMethod === "efectivo"
+          ? `Venta registrada por ${money(total)} en ${methodLabel}. Vuelto: ${money(change)}.`
+          : `Venta registrada por ${money(total)} en ${methodLabel}.`;
+        toast(successMessage);
       } catch (error) {
         console.error("[pos] Error al cobrar:", error);
         toast(friendlyError(error));
