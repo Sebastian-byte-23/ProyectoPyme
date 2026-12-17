@@ -481,6 +481,18 @@ function init() {
   });
 
   // Categorías: mostrar/ocultar input de nueva categoría
+  function showCategoryError(message) {
+    const error = $("#new-category-error");
+    if (!error) return;
+    if (message) {
+      error.textContent = message;
+      error.classList.remove("hidden");
+    } else {
+      error.textContent = "";
+      error.classList.add("hidden");
+    }
+  }
+
   bind("#toggle-new-category", "click", () => {
     const wrapper = $("#new-category-wrapper");
     const input = $("#new-category-input");
@@ -491,6 +503,7 @@ function init() {
 
     if (!wrapper.classList.contains("hidden")) {
       input.value = "";
+      showCategoryError("");
       input.focus();
     }
   });
@@ -500,6 +513,11 @@ function init() {
     if (!wrapper) return;
     wrapper.classList.add("hidden");
     wrapper.classList.remove("flex");
+    showCategoryError("");
+  });
+
+  bind("#new-category-input", "input", () => {
+    showCategoryError("");
   });
 
   bind("#save-new-category", "click", () => {
@@ -512,7 +530,7 @@ function init() {
     const name = capitalizeWords(input.value.trim());
 
     if (!name) {
-      toast("Escribe un nombre para la categoría.");
+      showCategoryError("Escribe un nombre para la categoría.");
       input.focus();
       return;
     }
@@ -520,7 +538,7 @@ function init() {
     const categories = loadCategories();
 
     if (categories.some(cat => cat.toLowerCase() === name.toLowerCase())) {
-      toast("Esa categoría ya existe.");
+      showCategoryError("Esa categoría ya existe.");
       input.focus();
       return;
     }
@@ -532,6 +550,7 @@ function init() {
     wrapper.classList.add("hidden");
     wrapper.classList.remove("flex");
     input.value = "";
+    showCategoryError("");
 
     toast(`Categoría "${name}" creada.`);
   });
