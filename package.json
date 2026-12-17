@@ -1,0 +1,49 @@
+{
+  "name": "sistema_inventario",
+  "version": "1.0.0",
+  "description": "Sistema local de inventario y ventas",
+  "main": "src/main/main.js",
+  "scripts": {
+    "dev": "concurrently -k \"npm:css:watch\" \"npm:electron\"",
+    "electron": "electron .",
+    "css:watch": "tailwindcss -i ./src/styles/input.css -o ./src/renderer/styles.css --watch",
+    "css:build": "tailwindcss -i ./src/styles/input.css -o ./src/renderer/styles.css --minify",
+    "start": "npm run css:build && electron .",
+    "postinstall": "electron-rebuild -f -w better-sqlite3",
+    "build": "npm run css:build && electron-builder"
+  },
+  "keywords": [
+    "inventario",
+    "pos",
+    "electron",
+    "sqlite"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "@electron/rebuild": "^4.2.1",
+    "@tailwindcss/cli": "^4.1.11",
+    "concurrently": "^9.2.0",
+    "electron": "^37.10.3",
+    "electron-builder": "^26.18.0",
+    "tailwindcss": "^4.1.11"
+  },
+  "build": {
+    "appId": "cl.sistemainventario.app",
+    "productName": "Sistema de Inventario",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    }
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.2.0"
+  }
+}
