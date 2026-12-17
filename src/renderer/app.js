@@ -559,18 +559,35 @@ function init() {
   });
 
   // Generar productos de prueba
-  bind("#seed-products", "click", async () => {
+  bind("#seed-products", "click", async event => {
     if (typeof window.seedProducts !== "function") {
       toast("El script de seed no está cargado.");
       return;
     }
+
+    const button = event.currentTarget;
+    if (button.disabled) return;
+
+    button.disabled = true;
+    button.classList.add("opacity-60", "cursor-not-allowed");
+    const originalText = button.textContent;
+    button.textContent = "Generando...";
+
     toast("Generando productos de prueba...");
     try {
       const result = await window.seedProducts(40);
-      toast(`Listo: ${result.created} productos agregados.`);
+      if (result?.busy) {
+        toast("Ya hay una generación en curso, espera un momento.");
+      } else {
+        toast(`Listo: ${result.created} productos agregados.`);
+      }
     } catch (error) {
       console.error("[seed] Error:", error);
       toast("No se pudieron generar los productos de prueba.");
+    } finally {
+      button.disabled = false;
+      button.classList.remove("opacity-60", "cursor-not-allowed");
+      button.textContent = originalText;
     }
   });
 

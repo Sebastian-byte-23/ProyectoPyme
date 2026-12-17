@@ -87,41 +87,69 @@ function generateSeedProducts(count = 40, seed = Date.now()) {
   return products;
 }
 
+let seedRunning = false;
+
 async function seedProducts(count = 40, seed = Date.now()) {
   if (!window.inventoryAPI) {
     console.error("[seed] window.inventoryAPI no está disponible.");
-    return;
+    return { created: 0, skipped: 0 };
   }
 
-  const generated = generateSeedProducts(count, seed);
+  if (seedRunning) {
+    console.warn("[seed] Ya hay una generación en curso, ignorando clic.");
+    return { created: 0, skipped: 0, busy: true };
+  }
 
-  let created = 0;
-  let skipped = 0;
+  seedRunning = true;
 
-  for (const product of generated) {
-    try {
-      await window.inventoryAPI.createProduct(product);
-      created++;
-    } catch (error) {
-      skipped++;
-      console.warn(`[seed] Omitido "${product.name}":`, error?.message || error);
+  try {
+    const generated = generateSeedProducts(count, seed);
+
+    let created = 0;
+    let skipped = 0;
+
+    // Insertar en lotes pequeños para no saturar la DB ni bloquear la UI
+    const BATCH_SIZE = 5;
+    for (let i = 0; i < generated.length; i += BATCH_SIZE) {
+      const batch = generated.slice(i, i + BATCH_SIZE);
+
+      const results = await Promise.allSettled(
+        batch.map(product => window.inventoryAPI.createProduct(product))
+      );
+
+      results.forEach((result, idx) => {
+        if (result.status === "fulfilled") {
+          created++;
+        } else {
+          skipped++;
+          console.warn(
+            `[seed] Omitido "${batch[idx].name}":`,
+            result.reason?.message || result.reason
+          );
+        }
+      });
+
+      // Ceder el hilo a la UI entre lotes
+      await new Promise(resolve => setTimeout(resolve, 0));
     }
+
+    console.log(`[seed] Productos creados: ${created}, omitidos: ${skipped}`);
+
+    if (created === 0 && skipped > 0) {
+      console.error(
+        "[seed] Ningún producto se pudo crear. Revisa los errores de arriba. " +
+        "Probablemente el backend (createProduct) está fallando."
+      );
+    }
+
+    if (typeof refresh === "function") {
+      await refresh();
+    }
+
+    return { created, skipped };
+  } finally {
+    seedRunning = false;
   }
-
-  console.log(`[seed] Productos creados: ${created}, omitidos: ${skipped}`);
-
-  if (created === 0 && skipped > 0) {
-    console.error(
-      "[seed] Ningún producto se pudo crear. Revisa los errores de arriba. " +
-      "Probablemente el backend (createProduct) está fallando."
-    );
-  }
-
-  if (typeof refresh === "function") {
-    await refresh();
-  }
-
-  return { created, skipped };
 }
 
 window.seedProducts = seedProducts;
