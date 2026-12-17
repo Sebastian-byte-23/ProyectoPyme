@@ -1280,6 +1280,69 @@
       color: #fff;
     }
 
+    /* ============================================================
+       Carrito POS — modo compacto cuando hay muchos ítems
+       ============================================================ */
+    .pos-cart-list {
+      scrollbar-gutter: stable;
+    }
+
+    /* Modo compacto: se activa con .is-compact cuando hay > 4 ítems */
+    .pos-cart-list.is-compact > div {
+      padding: 0.5rem 0.625rem;
+      margin-bottom: 0.375rem;
+    }
+
+    .pos-cart-list.is-compact > div > div:first-child {
+      gap: 0.375rem;
+    }
+
+    .pos-cart-list.is-compact > div p.truncate {
+      font-size: 0.8125rem;
+      line-height: 1.1;
+    }
+
+    .pos-cart-list.is-compact > div p.text-xs {
+      font-size: 0.6875rem;
+      margin-top: 0;
+    }
+
+    .pos-cart-list.is-compact > div > div:last-child {
+      margin-top: 0.375rem;
+    }
+
+    .pos-cart-list.is-compact > div input[data-pos-qty] {
+      width: 3rem;
+      padding: 0.125rem 0.25rem;
+      font-size: 0.75rem;
+    }
+
+    .pos-cart-list.is-compact > div button[data-pos-inc],
+    .pos-cart-list.is-compact > div button[data-pos-dec] {
+      height: 1.5rem;
+      width: 1.5rem;
+      font-size: 0.75rem;
+    }
+
+    .pos-cart-list.is-compact > div button[data-pos-remove] {
+      padding: 0.125rem 0.375rem;
+      font-size: 0.6875rem;
+    }
+
+    /* Scrollbar más fina dentro del carrito */
+    .pos-cart-list::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .pos-cart-list::-webkit-scrollbar-thumb {
+      background-color: var(--border-strong);
+      border-radius: 999px;
+    }
+
+    .pos-cart-list::-webkit-scrollbar-thumb:hover {
+      background-color: var(--accent);
+    }
+
     /* Respeto por preferencias de movimiento reducido */
     @media (prefers-reduced-motion: reduce) {
       .stat-card,
@@ -1607,7 +1670,7 @@
             <p class="mt-1 text-sm text-slate-500">Registra ventas de forma rápida y sencilla.</p>
           </section>
 
-          <section class="grid gap-4 lg:grid-cols-3">
+          <section class="grid gap-4 lg:grid-cols-3 lg:items-start">
             <!-- Panel de búsqueda y productos -->
             <div class="lg:col-span-2 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
               <div class="border-b border-slate-100 p-5">
@@ -1637,12 +1700,12 @@
             </div>
 
             <!-- Panel del carrito -->
-            <div class="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div class="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)]">
               <div class="border-b border-slate-100 p-5">
                 <h3 class="font-semibold text-slate-900">Carrito</h3>
                 <p class="mt-1 text-xs text-slate-500">Productos agregados a la venta.</p>
               </div>
-              <div id="pos-cart" class="flex-1 overflow-auto p-3">
+              <div id="pos-cart" class="pos-cart-list flex-1 overflow-auto p-3">
                 <p class="px-2 py-8 text-center text-sm text-slate-500">
                   El carrito está vacío.
                 </p>

@@ -1337,6 +1337,9 @@ function init() {
   function posRenderCart() {
     if (!posCart) return;
 
+    // Modo compacto cuando hay muchos ítems para reducir el scroll
+    posCart.classList.toggle("is-compact", posCartItems.size > 4);
+
     if (posCartItems.size === 0) {
       posCart.innerHTML = `
         <p class="px-2 py-8 text-center text-sm text-slate-500">
