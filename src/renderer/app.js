@@ -2601,6 +2601,27 @@ function init() {
   bind("#close-client-history-modal", "click", closeClientHistoryModal);
 
   // ============================================================
+  // Cerrar sesión
+  // ============================================================
+  bind("#logout-btn", "click", async () => {
+    const confirmed = await confirmDialog(
+      "¿Estás seguro de cerrar sesión? Se cerrará la aplicación.",
+      { title: "Cerrar sesión", acceptText: "Cerrar sesión" }
+    );
+    if (!confirmed) return;
+
+    try {
+      window.close();
+    } catch (_) { /* noop */ }
+
+    // Fallback: si la ventana no se cierra (algunos navegadores/Electron),
+    // recarga la app para volver al estado inicial.
+    setTimeout(() => {
+      window.location.reload();
+    }, 200);
+  });
+
+  // ============================================================
   // Modo oscuro: toggle + persistencia
   // ============================================================
   const THEME_KEY = "inventory.theme";
