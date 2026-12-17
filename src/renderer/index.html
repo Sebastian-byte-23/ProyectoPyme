@@ -289,6 +289,84 @@
         display: none;
       }
     }
+
+    /* ============================================================
+       Panel principal — animaciones y estados reactivos
+       ============================================================ */
+    .stat-card {
+      position: relative;
+      border-radius: 1rem;
+      border: 1px solid var(--color-slate-200, #e2e8f0);
+      background-color: #fff;
+      padding: 1.25rem;
+      box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1);
+      transition: transform 200ms cubic-bezier(0.4, 0, 0.2, 1),
+                  box-shadow 200ms cubic-bezier(0.4, 0, 0.2, 1),
+                  border-color 200ms ease;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+      border-color: var(--color-indigo-200, #c7d2fe);
+    }
+
+    .stat-card.is-updating {
+      animation: statPulse 600ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    @keyframes statPulse {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.02); box-shadow: 0 0 0 4px rgb(99 102 241 / 0.15); }
+      100% { transform: scale(1); }
+    }
+
+    .stat-value {
+      display: inline-block;
+      transition: color 200ms ease;
+    }
+
+    .stat-value.is-positive { color: var(--color-emerald-600, #059669); }
+    .stat-value.is-negative { color: var(--color-red-600, #dc2626); }
+
+    /* Skeleton de carga */
+    .skeleton {
+      display: inline-block;
+      height: 1.875rem;
+      width: 5rem;
+      border-radius: 0.5rem;
+      background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+      background-size: 200% 100%;
+      animation: skeletonShimmer 1.4s ease-in-out infinite;
+    }
+
+    @keyframes skeletonShimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* Fila de tabla con transición al aparecer */
+    #products-table tr {
+      animation: rowFadeIn 220ms ease-out both;
+    }
+
+    @keyframes rowFadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Respeto por preferencias de movimiento reducido */
+    @media (prefers-reduced-motion: reduce) {
+      .stat-card,
+      .stat-card.is-updating,
+      .skeleton,
+      #products-table tr,
+      .sidebar,
+      .nav-item {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
   </style>
 </head>
 
@@ -437,37 +515,45 @@
           </div>
         </section>
 
-        <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <article class="stat-card">
+        <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-live="polite">
+          <article class="stat-card" data-stat="products">
             <div class="flex items-center justify-between">
               <p class="text-sm text-slate-500">Productos registrados</p><span
                 class="icon-tile bg-indigo-50 text-indigo-600">▤</span>
             </div>
-            <p id="stat-products" class="mt-4 text-3xl font-semibold tracking-tight">0</p>
+            <p id="stat-products" class="stat-value mt-4 text-3xl font-semibold tracking-tight">
+              <span class="skeleton" aria-hidden="true"></span>
+            </p>
             <p class="mt-1 text-xs text-slate-400">En tu catálogo</p>
           </article>
-          <article class="stat-card">
+          <article class="stat-card" data-stat="low-stock">
             <div class="flex items-center justify-between">
               <p class="text-sm text-slate-500">Stock bajo</p><span
                 class="icon-tile bg-amber-50 text-amber-600">!</span>
             </div>
-            <p id="stat-low-stock" class="mt-4 text-3xl font-semibold tracking-tight">0</p>
+            <p id="stat-low-stock" class="stat-value mt-4 text-3xl font-semibold tracking-tight">
+              <span class="skeleton" aria-hidden="true"></span>
+            </p>
             <p class="mt-1 text-xs text-slate-400">Requieren atención</p>
           </article>
-          <article class="stat-card">
+          <article class="stat-card" data-stat="stock-value">
             <div class="flex items-center justify-between">
               <p class="text-sm text-slate-500">Valor del inventario</p><span
                 class="icon-tile bg-violet-50 text-violet-600">$</span>
             </div>
-            <p id="stat-stock-value" class="mt-4 text-3xl font-semibold tracking-tight">$0</p>
+            <p id="stat-stock-value" class="stat-value mt-4 text-3xl font-semibold tracking-tight">
+              <span class="skeleton" aria-hidden="true"></span>
+            </p>
             <p class="mt-1 text-xs text-slate-400">Calculado a costo</p>
           </article>
-          <article class="stat-card">
+          <article class="stat-card" data-stat="sales">
             <div class="flex items-center justify-between">
               <p class="text-sm text-slate-500">Ventas de hoy</p><span
                 class="icon-tile bg-emerald-50 text-emerald-600">↗</span>
             </div>
-            <p id="stat-sales" class="mt-4 text-3xl font-semibold tracking-tight">$0</p>
+            <p id="stat-sales" class="stat-value mt-4 text-3xl font-semibold tracking-tight">
+              <span class="skeleton" aria-hidden="true"></span>
+            </p>
             <p class="mt-1 text-xs text-slate-400">Total registrado hoy</p>
           </article>
         </section>

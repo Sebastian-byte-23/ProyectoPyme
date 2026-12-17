@@ -53,6 +53,75 @@ const money = (value) =>
     maximumFractionDigits: 0
   }).format(value || 0);
 
+// ============================================================
+// Animación de números (contador) para las stat-cards
+// ============================================================
+const prefersReducedMotion =
+  typeof window !== "undefined" &&
+  window.matchMedia &&
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function animateNumber(element, from, to, formatter, duration = 500) {
+  if (!element) return;
+
+  if (prefersReducedMotion || from === to) {
+    element.textContent = formatter(to);
+    return;
+  }
+
+  const start = performance.now();
+  const delta = to - from;
+
+  function tick(now) {
+    const elapsed = now - start;
+    const progress = Math.min(elapsed / duration, 1);
+    // easeOutCubic
+    const eased = 1 - Math.pow(1 - progress, 3);
+    const current = from + delta * eased;
+    element.textContent = formatter(current);
+
+    if (progress < 1) {
+      requestAnimationFrame(tick);
+    } else {
+      element.textContent = formatter(to);
+    }
+  }
+
+  requestAnimationFrame(tick);
+}
+
+// Cachea el último valor mostrado para animar desde ahí
+const lastStatValues = {
+  products: 0,
+  lowStock: 0,
+  stockValue: 0,
+  todaySales: 0
+};
+
+function updateStatCard(cardSelector, valueSelector, newValue, formatter, key) {
+  const card = document.querySelector(cardSelector);
+  const valueEl = document.querySelector(valueSelector);
+  if (!valueEl) return;
+
+  const previous = lastStatValues[key] ?? 0;
+  lastStatValues[key] = newValue;
+
+  // Quita el skeleton si estaba presente
+  const skeleton = valueEl.querySelector(".skeleton");
+  if (skeleton) skeleton.remove();
+
+  animateNumber(valueEl, previous, newValue, formatter);
+
+  // Pulso visual en la card
+  if (card && !prefersReducedMotion) {
+    card.classList.remove("is-updating");
+    // Forzar reflow para reiniciar la animación
+    void card.offsetWidth;
+    card.classList.add("is-updating");
+    setTimeout(() => card.classList.remove("is-updating"), 650);
+  }
+}
+
 function confirmDialog(message, { title = "Confirmar acción", acceptText = "Eliminar" } = {}) {
   return new Promise(resolve => {
     const modal = $("#confirm-modal");
@@ -512,12 +581,41 @@ async function refresh() {
       return;
     }
 
-    if ($("#stat-products")) $("#stat-products").textContent = stats?.products ?? 0;
-    if ($("#stat-low-stock")) $("#stat-low-stock").textContent = stats?.lowStock ?? 0;
-    if ($("#stat-stock-value")) $("#stat-stock-value").textContent = money(stats?.stockValue ?? 0);
-    if ($("#stat-sales")) $("#stat-sales").textContent = money(stats?.todaySales ?? 0);
+    updateStatCard(
+      '[data-stat="products"]',
+      "#stat-products",
+      Number(stats?.products ?? 0),
+      v => Math.round(v).toLocaleString("es-CL"),
+      "products"
+    );
+    updateStatCard(
+      '[data-stat="low-stock"]',
+      "#stat-low-stock",
+      Number(stats?.lowStock ?? 0),
+      v => Math.round(v).toLocaleString("es-CL"),
+      "lowStock"
+    );
+    updateStatCard(
+      '[data-stat="stock-value"]',
+      "#stat-stock-value",
+      Number(stats?.stockValue ?? 0),
+      v => money(v),
+      "stockValue"
+    );
+    updateStatCard(
+      '[data-stat="sales"]',
+      "#stat-sales",
+      Number(stats?.todaySales ?? 0),
+      v => money(v),
+      "todaySales"
+    );
 
-    renderProducts();
+    // Render diferido con rAF para no bloquear el hilo principal
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(() => renderProducts());
+    } else {
+      renderProducts();
+    }
 
   } catch (error) {
     console.error("[refresh] Error:", error);
@@ -1017,18 +1115,23 @@ function init() {
   });
 
   // IntersectionObserver para resaltar la sección visible
+  // Optimizado: usa un solo observer y evita re-renders innecesarios
   if ("IntersectionObserver" in window && navItems.length) {
     const sections = navItems
       .map(item => document.getElementById(item.dataset.section))
       .filter(Boolean);
 
     if (sections.length) {
+      let currentActive = null;
       const observer = new IntersectionObserver(
         entries => {
           const visible = entries
             .filter(e => e.isIntersecting)
             .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-          if (visible) setActiveSection(visible.target.id);
+          if (visible && visible.target.id !== currentActive) {
+            currentActive = visible.target.id;
+            setActiveSection(currentActive);
+          }
         },
         { rootMargin: "-30% 0px -60% 0px", threshold: [0, 0.25, 0.5, 1] }
       );
