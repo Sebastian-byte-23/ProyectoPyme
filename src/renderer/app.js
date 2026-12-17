@@ -62,6 +62,66 @@ function toast(message) {
   }, 3000);
 }
 
+function validateProductForm(form) {
+  const name = form.elements.name?.value.trim();
+  const category = form.elements.category?.value.trim();
+  const cost = form.elements.cost_price?.value;
+  const sale = form.elements.sale_price?.value;
+  const stock = form.elements.stock?.value;
+  const minStock = form.elements.min_stock?.value;
+
+  if (!name) {
+    toast("Debes ingresar el nombre del producto.");
+    form.elements.name?.focus();
+    return false;
+  }
+  if (!category) {
+    toast("Debes seleccionar una categoría.");
+    form.elements.category?.focus();
+    return false;
+  }
+  if (cost === "" || Number(cost) < 0) {
+    toast("El costo debe ser un número mayor o igual a 0.");
+    form.elements.cost_price?.focus();
+    return false;
+  }
+  if (sale === "" || Number(sale) < 0) {
+    toast("El precio de venta debe ser un número mayor o igual a 0.");
+    form.elements.sale_price?.focus();
+    return false;
+  }
+  if (stock === "" || Number(stock) < 0) {
+    toast("La cantidad disponible debe ser mayor o igual a 0.");
+    form.elements.stock?.focus();
+    return false;
+  }
+  if (minStock === "" || Number(minStock) < 0) {
+    toast("La alerta de reposición debe ser mayor o igual a 0.");
+    form.elements.min_stock?.focus();
+    return false;
+  }
+
+  return true;
+}
+
+function validateMovementForm(form) {
+  const productId = form.elements.product_id?.value;
+  const quantity = form.elements.quantity?.value;
+
+  if (!productId) {
+    toast("Debes seleccionar un producto.");
+    form.elements.product_id?.focus();
+    return false;
+  }
+  if (quantity === "" || Number(quantity) <= 0) {
+    toast("La cantidad debe ser mayor a 0.");
+    form.elements.quantity?.focus();
+    return false;
+  }
+
+  return true;
+}
+
 function friendlyError(error) {
   const raw = String(error?.message || error || "").toLowerCase();
 
@@ -650,6 +710,8 @@ function init() {
   bind("#product-form", "submit", async event => {
     event.preventDefault();
 
+    if (!validateProductForm(event.currentTarget)) return;
+
     const form = new FormData(event.currentTarget);
     const product = Object.fromEntries(form.entries());
 
@@ -688,6 +750,8 @@ function init() {
   // Registrar entrada o salida
   bind("#movement-form", "submit", async event => {
     event.preventDefault();
+
+    if (!validateMovementForm(event.currentTarget)) return;
 
     const form = new FormData(event.currentTarget);
 
