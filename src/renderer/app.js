@@ -84,6 +84,34 @@ function toast(message) {
   }, 3000);
 }
 
+function friendlyError(error) {
+  const raw = String(error?.message || error || "").toLowerCase();
+
+  if (raw.includes("unique") && raw.includes("barcode")) {
+    return "Ya existe un producto con ese código de barras.";
+  }
+  if (raw.includes("unique") && raw.includes("name")) {
+    return "Ya existe un producto con ese nombre.";
+  }
+  if (raw.includes("unique")) {
+    return "Ya existe un registro con esos datos.";
+  }
+  if (raw.includes("not null") || raw.includes("constraint")) {
+    return "Faltan datos obligatorios. Revisa el formulario.";
+  }
+  if (raw.includes("foreign key")) {
+    return "El producto seleccionado ya no existe.";
+  }
+  if (raw.includes("no such") || raw.includes("sqlite")) {
+    return "Ocurrió un problema al guardar. Intenta nuevamente.";
+  }
+  if (raw.includes("network") || raw.includes("fetch")) {
+    return "No se pudo conectar con el sistema. Intenta nuevamente.";
+  }
+
+  return "No se pudo completar la acción. Revisa los datos e intenta nuevamente.";
+}
+
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({
     "&": "&amp;",
@@ -419,7 +447,7 @@ async function refresh() {
 
   } catch (error) {
     console.error(error);
-    toast(error.message || "Error al cargar el inventario.");
+    toast(friendlyError(error));
   }
 }
 
@@ -634,7 +662,8 @@ function init() {
         await refresh();
         toast("Producto eliminado correctamente.");
       } catch (error) {
-        toast(error.message || "No se pudo eliminar el producto.");
+        console.error(error);
+        toast(friendlyError(error));
       }
     }
   });
@@ -673,7 +702,8 @@ function init() {
       await refresh();
 
     } catch (error) {
-      toast(error.message || "No se pudo guardar el producto.");
+      console.error(error);
+      toast(friendlyError(error));
     }
   });
 
@@ -705,7 +735,8 @@ function init() {
       );
 
     } catch (error) {
-      toast(error.message || "No se pudo registrar el movimiento.");
+      console.error(error);
+      toast(friendlyError(error));
     }
   });
 
