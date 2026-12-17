@@ -988,9 +988,9 @@ function init() {
       return;
     }
 
-    const confirmed = await confirmDialog(
-      `¿Estás seguro de eliminar TODOS los movimientos (${all.length})? Esta acción no se puede deshacer.`,
-      { title: "Borrar todos los movimientos", acceptText: "Borrar todos" }
+    // Usa confirm nativo para descartar problemas con el modal
+    const confirmed = window.confirm(
+      `¿Estás seguro de eliminar TODOS los movimientos (${all.length})? Esta acción no se puede deshacer.`
     );
     console.log("[movements] Confirmación recibida:", confirmed);
     if (!confirmed) return;
