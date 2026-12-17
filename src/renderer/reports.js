@@ -228,6 +228,58 @@
     `;
   }
 
+  // ---------- Gráfico de barras verticales con colores por estado ----------
+  function stockBarChartSVG(data, { height = 260 } = {}) {
+    if (!data.length) {
+      return `<p class="py-8 text-center text-sm text-slate-500">Sin datos para mostrar.</p>`;
+    }
+    const barSlot = 44;
+    const padL = 40, padR = 16, padT = 24, padB = 90;
+    const width = Math.max(640, padL + padR + data.length * barSlot);
+    const chartW = width - padL - padR;
+    const chartH = height - padT - padB;
+    const max = Math.max(...data.map(d => d.value), 1);
+    const barW = barSlot * 0.6;
+    const gap = chartW / data.length;
+
+    const bars = data.map((d, i) => {
+      const h = Math.max(2, (d.value / max) * chartH);
+      const x = padL + i * gap + (gap - barW) / 2;
+      const y = padT + chartH - h;
+      const color = d.value <= 0
+        ? "#ef4444"
+        : d.value <= d.minStock
+          ? "#f59e0b"
+          : "#10b981";
+      const label = String(d.label || "");
+      const shortLabel = label.length > 12 ? label.slice(0, 11) + "…" : label;
+      return `
+        <g class="report-bar" data-chart="lowstock" data-label="${esc(d.label)}" data-value="${d.value}"
+           style="cursor:pointer">
+          <rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="4" fill="${color}" opacity="0.9"
+            class="report-bar-rect" style="transition: opacity 150ms ease;">
+          </rect>
+          <text x="${x + barW / 2}" y="${y - 6}" text-anchor="middle"
+            font-size="10" font-weight="700" class="report-axis-value" style="pointer-events:none">${fmtNum(d.value, 0)}</text>
+          <text x="${x + barW / 2}" y="${padT + chartH + 14}" text-anchor="middle"
+            font-size="9" font-weight="500" class="report-axis-label"
+            transform="rotate(-45 ${x + barW / 2} ${padT + chartH + 14})"
+            style="pointer-events:none">${esc(shortLabel)}</text>
+        </g>
+      `;
+    }).join("");
+
+    return `
+      <div class="overflow-x-auto">
+        <svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" class="max-w-none" role="img" aria-label="Gráfico de stock por producto">
+          <line x1="${padL}" y1="${padT + chartH}" x2="${width - padR}" y2="${padT + chartH}"
+            class="report-axis-line" stroke-width="1"/>
+          ${bars}
+        </svg>
+      </div>
+    `;
+  }
+
   // ---------- Gráfico de barras horizontales ----------
   function hBarChartSVG(data, {
     color = "#8b5cf6",
@@ -356,7 +408,7 @@
     const topProducts = allByStockValue.slice(0, 5);
     const topProductsTotal = allByStockValue.reduce((s, p) => s + p.value, 0);
 
-    // Top 5 productos con menos stock (ordenados de menor a mayor)
+    // Todos los productos ordenados por stock (de menor a mayor)
     const lowestStockProducts = products
       .map(p => ({
         label: p.name,
@@ -365,8 +417,7 @@
         minStock: Number(p.min_stock) || 0,
         category: p.category || "General"
       }))
-      .sort((a, b) => a.value - b.value)
-      .slice(0, 5);
+      .sort((a, b) => a.value - b.value);
 
     // Top 5 productos más vendidos del mes actual (por cantidad)
     const now = new Date();
@@ -486,29 +537,31 @@
         </div>
       </section>
 
-      <!-- Productos con menos stock -->
+      <!-- Stock de todos los productos -->
       <section class="report-card p-5">
-        <h3 class="report-card-title">Productos con menos stock</h3>
+        <h3 class="report-card-title">Stock de todos los productos</h3>
         <p class="report-card-subtitle">
-          Top 5 productos con menor cantidad disponible en bodega.
+          Todos los productos ordenados de menor a mayor stock.
           ${data.lowestStockProducts.some(p => p.value <= 0)
             ? `<strong class="text-red-600">Hay productos sin stock.</strong>`
             : ""}
         </p>
+        <div class="mt-4 flex flex-wrap items-center gap-3 text-xs">
+          <span class="flex items-center gap-1.5">
+            <span class="inline-block h-3 w-3 rounded-sm" style="background:#ef4444"></span>
+            <span class="report-legend-label">Sin stock</span>
+          </span>
+          <span class="flex items-center gap-1.5">
+            <span class="inline-block h-3 w-3 rounded-sm" style="background:#f59e0b"></span>
+            <span class="report-legend-label">Bajo mínimo</span>
+          </span>
+          <span class="flex items-center gap-1.5">
+            <span class="inline-block h-3 w-3 rounded-sm" style="background:#10b981"></span>
+            <span class="report-legend-label">Sobre mínimo</span>
+          </span>
+        </div>
         <div class="mt-4">
-          ${hBarChartSVG(data.lowestStockProducts, {
-            color: "#ef4444",
-            chartKey: "lowstock",
-            valueFormatter: d => `${fmtNum(d.value, 2)} ${d.unit === "kg" ? "kg" : "un."}`,
-            subtitleFn: d => {
-              const status = d.value <= 0
-                ? `<span class="report-hbar-status report-hbar-status-out">Sin stock</span>`
-                : d.value <= d.minStock
-                  ? `<span class="report-hbar-status report-hbar-status-low">Bajo mínimo (${fmtNum(d.minStock, 2)} ${d.unit})</span>`
-                  : `<span class="report-hbar-status report-hbar-status-ok">Sobre mínimo (${fmtNum(d.minStock, 2)} ${d.unit})</span>`;
-              return `${status} · ${esc(d.category)}`;
-            }
-          })}
+          ${stockBarChartSVG(data.lowestStockProducts)}
         </div>
       </section>
 
@@ -744,7 +797,7 @@
           : value <= (item?.minStock || 0)
             ? "Bajo mínimo"
             : "Sobre mínimo";
-        title = `Stock bajo: ${label}`;
+        title = `Stock: ${label}`;
         rows = [
           { label: "Stock actual", value: `${fmtNum(value, 2)} ${unit}` },
           { label: "Alerta de reposición", value: `${fmtNum(item?.minStock || 0, 2)} ${unit}` },
