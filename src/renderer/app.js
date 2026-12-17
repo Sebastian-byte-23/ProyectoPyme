@@ -238,7 +238,7 @@ function renderProducts() {
     `${filtered.length} ${filtered.length === 1 ? "producto" : "productos"}`;
 
   $("#products-table").innerHTML = filtered.length
-    ? filtered.map(product => {
+    ? filtered.map((product, index) => {
         const low = Number(product.stock) <= Number(product.min_stock);
 
         const quantity = Number(product.stock).toLocaleString(
@@ -253,7 +253,7 @@ function renderProducts() {
                 ${escapeHtml(product.name)}
               </p>
               <p class="mt-0.5 text-xs text-slate-400">
-                ID #${product.id}
+                ID #${index + 1}
               </p>
             </td>
 
