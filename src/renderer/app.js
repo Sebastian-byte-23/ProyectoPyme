@@ -102,7 +102,7 @@ function openModal(product = null) {
 
   if (product) {
     for (const field of [
-      "name", "barcode", "category", "unit",
+      "name", "barcode", "category",
       "cost_price", "sale_price", "stock", "min_stock"
     ]) {
       if (form.elements[field]) {
@@ -111,11 +111,12 @@ function openModal(product = null) {
     }
   }
 
+  setUnit(product ? product.unit : "unidad");
+
   modal.classList.remove("hidden");
   modal.classList.add("flex");
 
   updateMargin();
-  updateStockUnit();
 
   if (form.elements.name) {
     form.elements.name.focus();
@@ -147,6 +148,31 @@ function updateStockUnit() {
   const b = $("#product-min-stock-unit");
   if (a) a.textContent = unit;
   if (b) b.textContent = unit;
+}
+
+function setUnit(value) {
+  const unit = value === "kg" ? "kg" : "unidad";
+  const hidden = $("#product-unit");
+  if (hidden) hidden.value = unit;
+
+  document.querySelectorAll(".unit-option").forEach(btn => {
+    const active = btn.dataset.unit === unit;
+    btn.setAttribute("aria-checked", active ? "true" : "false");
+    btn.classList.toggle("border-indigo-600", active);
+    btn.classList.toggle("bg-indigo-50", active);
+    btn.classList.toggle("border-slate-300", !active);
+    btn.classList.toggle("bg-white", !active);
+
+    const icon = btn.querySelector("span:first-child");
+    if (icon) {
+      icon.classList.toggle("bg-indigo-600", active);
+      icon.classList.toggle("text-white", active);
+      icon.classList.toggle("bg-slate-200", !active);
+      icon.classList.toggle("text-slate-600", !active);
+    }
+  });
+
+  updateStockUnit();
 }
 
 function closeModal() {
@@ -408,10 +434,14 @@ function init() {
   // Buscar productos
   bind("#search-products", "input", renderProducts);
 
-  // Actualizar margen y unidad en vivo
+  // Actualizar margen en vivo
   bind("#product-cost", "input", updateMargin);
   bind("#product-sale", "input", updateMargin);
-  bind("#product-unit", "change", updateStockUnit);
+
+  // Selector visual de tipo de venta
+  document.querySelectorAll(".unit-option").forEach(btn => {
+    btn.addEventListener("click", () => setUnit(btn.dataset.unit));
+  });
 
   // Enter avanza al siguiente campo (no envía el form)
   bind("#product-form", "keydown", event => {

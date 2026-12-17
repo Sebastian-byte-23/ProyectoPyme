@@ -218,15 +218,6 @@
                 class="rounded-xl border-2 border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-indigo-600 focus:ring-2 focus:ring-indigo-200" />
             </label>
 
-            <label class="field" for="product-unit">
-              <span class="text-sm font-semibold text-slate-800">Tipo de venta</span>
-              <select id="product-unit" name="unit"
-                class="rounded-xl border-2 border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-indigo-600 focus:ring-2 focus:ring-indigo-200">
-                <option value="unidad">Por unidad</option>
-                <option value="kg">Por kilo</option>
-              </select>
-            </label>
-
             <div class="field sm:col-span-2">
               <label for="product-category" class="text-sm font-semibold text-slate-800">Categoría <span class="text-red-600">*</span></label>
               <div class="flex gap-2">
@@ -249,6 +240,29 @@
                 <button type="button" id="cancel-new-category"
                   class="shrink-0 rounded-xl border-2 border-slate-300 px-3 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100">
                   Cancelar
+                </button>
+              </div>
+            </div>
+
+            <div class="field sm:col-span-2">
+              <span class="text-sm font-semibold text-slate-800">Tipo de venta</span>
+              <input type="hidden" id="product-unit" name="unit" value="unidad" />
+              <div class="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Tipo de venta">
+                <button type="button" data-unit="unidad" role="radio" aria-checked="true"
+                  class="unit-option group flex items-center gap-3 rounded-xl border-2 border-indigo-600 bg-indigo-50 px-4 py-3 text-left transition hover:border-indigo-500">
+                  <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-sm font-bold text-white">#</span>
+                  <span class="min-w-0">
+                    <span class="block text-sm font-semibold text-slate-900">Por unidad</span>
+                    <span class="block text-xs text-slate-500">Se vende por pieza</span>
+                  </span>
+                </button>
+                <button type="button" data-unit="kg" role="radio" aria-checked="false"
+                  class="unit-option group flex items-center gap-3 rounded-xl border-2 border-slate-300 bg-white px-4 py-3 text-left transition hover:border-indigo-400">
+                  <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-200 text-sm font-bold text-slate-600">kg</span>
+                  <span class="min-w-0">
+                    <span class="block text-sm font-semibold text-slate-900">Por kilo</span>
+                    <span class="block text-xs text-slate-500">Se vende por peso</span>
+                  </span>
                 </button>
               </div>
             </div>
