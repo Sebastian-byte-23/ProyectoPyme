@@ -2907,27 +2907,22 @@
             </div>
           </section>
 
-          <!-- KPIs de caja -->
-          <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-            <article class="report-card p-4">
-              <p class="text-xs text-slate-500">Monto inicial</p>
-              <p id="cash-kpi-initial" class="mt-2 text-2xl font-semibold tracking-tight text-slate-900">$0</p>
+          <!-- KPIs de caja (resumen simple) -->
+          <section class="grid gap-4 sm:grid-cols-3">
+            <article class="report-card p-5">
+              <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Monto inicial</p>
+              <p id="cash-kpi-initial" class="mt-2 text-3xl font-semibold tracking-tight text-slate-900">$0</p>
+              <p class="mt-1 text-xs text-slate-400">Efectivo con el que abriste</p>
             </article>
-            <article class="report-card p-4">
-              <p class="text-xs text-slate-500">Ventas en efectivo</p>
-              <p id="cash-kpi-sales" class="mt-2 text-2xl font-semibold tracking-tight text-emerald-700">$0</p>
+            <article class="report-card p-5">
+              <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Ingresos del día</p>
+              <p id="cash-kpi-income" class="mt-2 text-3xl font-semibold tracking-tight text-emerald-700">$0</p>
+              <p class="mt-1 text-xs text-slate-400">Ventas + pagos + ingresos</p>
             </article>
-            <article class="report-card p-4">
-              <p class="text-xs text-slate-500">Pagos de clientes</p>
-              <p id="cash-kpi-payments" class="mt-2 text-2xl font-semibold tracking-tight text-emerald-700">$0</p>
-            </article>
-            <article class="report-card p-4">
-              <p class="text-xs text-slate-500">Egresos</p>
-              <p id="cash-kpi-expenses" class="mt-2 text-2xl font-semibold tracking-tight text-red-600">$0</p>
-            </article>
-            <article class="report-card p-4">
-              <p class="text-xs text-slate-500">Esperado en caja</p>
-              <p id="cash-kpi-expected" class="mt-2 text-2xl font-semibold tracking-tight text-indigo-700">$0</p>
+            <article class="report-card p-5">
+              <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Esperado en caja</p>
+              <p id="cash-kpi-expected" class="mt-2 text-3xl font-semibold tracking-tight text-indigo-700">$0</p>
+              <p class="mt-1 text-xs text-slate-400">Lo que deberías tener ahora</p>
             </article>
           </section>
 
@@ -2935,19 +2930,18 @@
           <section class="report-card p-5">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h3 class="report-card-title">Movimientos de caja del día</h3>
-                <p class="report-card-subtitle">Ingresos y egresos registrados hoy.</p>
+                <h3 class="report-card-title">Movimientos de hoy</h3>
+                <p class="report-card-subtitle">Ingresos y egresos registrados en el día.</p>
               </div>
               <button id="cash-add-movement-btn" type="button"
                 class="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
-                ＋ Registrar ingreso/egreso
+                ＋ Registrar movimiento
               </button>
             </div>
             <div class="mt-4 max-h-80 overflow-auto">
               <table class="w-full text-left text-sm">
                 <thead class="text-xs uppercase tracking-wide text-slate-500">
                   <tr>
-                    <th class="pb-2 font-semibold">Hora</th>
                     <th class="pb-2 font-semibold">Tipo</th>
                     <th class="pb-2 font-semibold">Motivo</th>
                     <th class="pb-2 text-right font-semibold">Monto</th>
@@ -2955,7 +2949,7 @@
                 </thead>
                 <tbody id="cash-movements-table" class="divide-y divide-slate-100">
                   <tr>
-                    <td colspan="4" class="py-8 text-center text-sm text-slate-500">Sin movimientos hoy.</td>
+                    <td colspan="3" class="py-8 text-center text-sm text-slate-500">Sin movimientos hoy.</td>
                   </tr>
                 </tbody>
               </table>
@@ -2964,14 +2958,13 @@
 
           <!-- Historial de cierres -->
           <section class="report-card p-5">
-            <h3 class="report-card-title">Historial de cierres</h3>
-            <p class="report-card-subtitle">Cierres de caja anteriores.</p>
+            <h3 class="report-card-title">Cierres anteriores</h3>
+            <p class="report-card-subtitle">Resumen de cierres de caja.</p>
             <div class="mt-4 max-h-80 overflow-auto">
               <table class="w-full text-left text-sm">
                 <thead class="text-xs uppercase tracking-wide text-slate-500">
                   <tr>
                     <th class="pb-2 font-semibold">Fecha</th>
-                    <th class="pb-2 text-right font-semibold">Inicial</th>
                     <th class="pb-2 text-right font-semibold">Esperado</th>
                     <th class="pb-2 text-right font-semibold">Contado</th>
                     <th class="pb-2 text-right font-semibold">Diferencia</th>
@@ -2979,7 +2972,7 @@
                 </thead>
                 <tbody id="cash-history-table" class="divide-y divide-slate-100">
                   <tr>
-                    <td colspan="5" class="py-8 text-center text-sm text-slate-500">Sin cierres registrados.</td>
+                    <td colspan="4" class="py-8 text-center text-sm text-slate-500">Sin cierres registrados.</td>
                   </tr>
                 </tbody>
               </table>
@@ -3472,6 +3465,97 @@
           <button type="submit"
             class="rounded-lg bg-amber-500 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-amber-600">
             Fiar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: abrir caja -->
+  <div id="cash-open-modal"
+    class="fixed inset-0 z-20 hidden items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm"
+    role="dialog" aria-modal="true" aria-labelledby="cash-open-title">
+    <div class="w-full max-w-md rounded-2xl bg-white shadow-2xl ring-1 ring-slate-900/5">
+      <div class="flex items-start justify-between border-b border-slate-100 bg-gradient-to-r from-indigo-50/60 to-white px-6 py-4">
+        <div class="flex items-start gap-3">
+          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
+            <span class="text-base">$</span>
+          </div>
+          <div>
+            <h3 id="cash-open-title" class="text-base font-semibold text-slate-900">Abrir caja</h3>
+            <p class="mt-0.5 text-xs text-slate-500">Ingresa el efectivo con el que comienzas el día.</p>
+          </div>
+        </div>
+        <button id="close-cash-open-modal" type="button" aria-label="Cerrar"
+          class="rounded-lg px-2 py-1 text-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-600">×</button>
+      </div>
+
+      <form id="cash-open-form" class="flex flex-col overflow-hidden" novalidate>
+        <div class="px-6 py-4">
+          <label class="field" for="cash-open-amount">
+            <span class="text-xs font-semibold text-slate-800">Monto inicial <span class="text-red-600">*</span></span>
+            <div class="relative">
+              <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-500">$</span>
+              <input id="cash-open-amount" name="amount" type="number" min="0" step="1" inputmode="numeric" required value="0"
+                class="w-full rounded-lg border-2 border-slate-300 bg-white py-2 pl-7 pr-3 text-sm text-slate-900 outline-none transition focus:border-indigo-600 focus:ring-2 focus:ring-indigo-200" />
+            </div>
+          </label>
+        </div>
+
+        <div class="flex shrink-0 items-center justify-end gap-2 border-t-2 border-slate-200 bg-slate-50 px-6 py-3">
+          <button type="button" id="cancel-cash-open"
+            class="rounded-lg border-2 border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100">
+            Cancelar
+          </button>
+          <button type="submit"
+            class="rounded-lg bg-indigo-600 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700">
+            Abrir caja
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: cerrar caja -->
+  <div id="cash-close-modal"
+    class="fixed inset-0 z-20 hidden items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm"
+    role="dialog" aria-modal="true" aria-labelledby="cash-close-title">
+    <div class="w-full max-w-md rounded-2xl bg-white shadow-2xl ring-1 ring-slate-900/5">
+      <div class="flex items-start justify-between border-b border-slate-100 bg-gradient-to-r from-red-50/60 to-white px-6 py-4">
+        <div class="flex items-start gap-3">
+          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-600 text-white shadow-sm">
+            <span class="text-base">$</span>
+          </div>
+          <div>
+            <h3 id="cash-close-title" class="text-base font-semibold text-slate-900">Cerrar caja</h3>
+            <p id="cash-close-subtitle" class="mt-0.5 text-xs text-slate-500"></p>
+          </div>
+        </div>
+        <button id="close-cash-close-modal" type="button" aria-label="Cerrar"
+          class="rounded-lg px-2 py-1 text-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-600">×</button>
+      </div>
+
+      <form id="cash-close-form" class="flex flex-col overflow-hidden" novalidate>
+        <div class="px-6 py-4">
+          <label class="field" for="cash-close-amount">
+            <span class="text-xs font-semibold text-slate-800">Efectivo contado <span class="text-red-600">*</span></span>
+            <div class="relative">
+              <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-500">$</span>
+              <input id="cash-close-amount" name="amount" type="number" min="0" step="1" inputmode="numeric" required
+                class="w-full rounded-lg border-2 border-slate-300 bg-white py-2 pl-7 pr-3 text-sm text-slate-900 outline-none transition focus:border-indigo-600 focus:ring-2 focus:ring-indigo-200" />
+            </div>
+            <span class="text-[10px] font-normal text-slate-500">Cuenta el efectivo que hay en caja ahora</span>
+          </label>
+        </div>
+
+        <div class="flex shrink-0 items-center justify-end gap-2 border-t-2 border-slate-200 bg-slate-50 px-6 py-3">
+          <button type="button" id="cancel-cash-close"
+            class="rounded-lg border-2 border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100">
+            Cancelar
+          </button>
+          <button type="submit"
+            class="rounded-lg bg-red-600 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700">
+            Cerrar caja
           </button>
         </div>
       </form>

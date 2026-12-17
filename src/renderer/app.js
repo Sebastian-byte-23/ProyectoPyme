@@ -305,41 +305,34 @@ function renderCash() {
     const el = $(id);
     if (el) el.textContent = money(value);
   };
+  const totalIncome = summary.cashSales + summary.payments + summary.manualIncome;
   setKpi("#cash-kpi-initial", summary.initial);
-  setKpi("#cash-kpi-sales", summary.cashSales);
-  setKpi("#cash-kpi-payments", summary.payments);
-  setKpi("#cash-kpi-expenses", summary.manualExpense);
+  setKpi("#cash-kpi-income", totalIncome);
   setKpi("#cash-kpi-expected", summary.expected);
 
-  // Tabla de movimientos del día
+  // Tabla de movimientos del día (simplificada: Tipo, Motivo, Monto)
   const movTable = $("#cash-movements-table");
   if (movTable) {
     const rows = [];
 
-    // Ventas en efectivo (agrupadas)
     if (summary.cashSales > 0) {
       rows.push({
-        time: "—",
         type: "ingreso",
-        reason: "Ventas en efectivo del día",
+        reason: "Ventas en efectivo",
         amount: summary.cashSales
       });
     }
 
-    // Pagos de clientes
     if (summary.payments > 0) {
       rows.push({
-        time: "—",
         type: "ingreso",
         reason: "Pagos de clientes",
         amount: summary.payments
       });
     }
 
-    // Movimientos manuales
     summary.manualMovements.forEach(m => {
       rows.push({
-        time: formatMovementDate(m.date),
         type: m.type,
         reason: m.reason || "—",
         amount: Number(m.amount) || 0
@@ -356,17 +349,16 @@ function renderCash() {
           const color = isIngreso ? "text-emerald-700" : "text-red-600";
           return `
             <tr>
-              <td class="py-2 text-xs text-slate-600 whitespace-nowrap">${escapeHtml(r.time)}</td>
               <td class="py-2">${badge}</td>
               <td class="py-2 text-slate-700">${escapeHtml(r.reason)}</td>
               <td class="py-2 text-right font-semibold ${color}">${sign}${money(r.amount)}</td>
             </tr>
           `;
         }).join("")
-      : `<tr><td colspan="4" class="py-8 text-center text-sm text-slate-500">Sin movimientos hoy.</td></tr>`;
+      : `<tr><td colspan="3" class="py-8 text-center text-sm text-slate-500">Sin movimientos hoy.</td></tr>`;
   }
 
-  // Historial de cierres
+  // Historial de cierres (simplificado: Fecha, Esperado, Contado, Diferencia)
   const histTable = $("#cash-history-table");
   if (histTable) {
     const history = summary.cash.history.slice().reverse();
@@ -381,14 +373,13 @@ function renderCash() {
           return `
             <tr>
               <td class="py-2 text-xs text-slate-600 whitespace-nowrap">${escapeHtml(h.date)}</td>
-              <td class="py-2 text-right text-slate-700">${money(h.initialAmount)}</td>
               <td class="py-2 text-right text-slate-700">${money(h.expected)}</td>
               <td class="py-2 text-right text-slate-700">${money(h.counted)}</td>
               <td class="py-2 text-right font-semibold ${diffColor}">${diff > 0 ? "+" : ""}${money(diff)}</td>
             </tr>
           `;
         }).join("")
-      : `<tr><td colspan="5" class="py-8 text-center text-sm text-slate-500">Sin cierres registrados.</td></tr>`;
+      : `<tr><td colspan="4" class="py-8 text-center text-sm text-slate-500">Sin cierres registrados.</td></tr>`;
   }
 }
 
@@ -1799,6 +1790,14 @@ function init() {
       if (cashMovementModal && !cashMovementModal.classList.contains("hidden")) {
         closeCashMovementModal();
       }
+      const cashOpenModal = $("#cash-open-modal");
+      if (cashOpenModal && !cashOpenModal.classList.contains("hidden")) {
+        closeCashOpenModal();
+      }
+      const cashCloseModal = $("#cash-close-modal");
+      if (cashCloseModal && !cashCloseModal.classList.contains("hidden")) {
+        closeCashCloseModal();
+      }
     }
   });
 
@@ -2885,75 +2884,142 @@ function init() {
   // ============================================================
   // Caja: apertura, cierre y movimientos manuales
   // ============================================================
-  bind("#cash-open-btn", "click", async () => {
+  // Abrir caja (modal)
+  const cashOpenModal = $("#cash-open-modal");
+  const cashOpenForm = $("#cash-open-form");
+
+  function openCashOpenModal() {
+    if (!cashOpenModal || !cashOpenForm) return;
+    cashOpenForm.reset();
+    const amountInput = $("#cash-open-amount");
+    if (amountInput) amountInput.value = "0";
+    cashOpenModal.classList.remove("hidden");
+    cashOpenModal.classList.add("flex");
+    document.body.style.overflow = "hidden";
+    amountInput?.focus();
+    amountInput?.select();
+  }
+
+  function closeCashOpenModal() {
+    if (!cashOpenModal) return;
+    cashOpenModal.classList.add("hidden");
+    cashOpenModal.classList.remove("flex");
+    document.body.style.overflow = "";
+  }
+
+  bind("#cash-open-btn", "click", () => {
     const cash = loadCash();
     const today = todayISO();
-
     if (cash.current && cash.current.date === today) {
       toast("La caja ya está abierta hoy.");
       return;
     }
-
-    const input = window.prompt("Ingresa el monto inicial en caja (efectivo):", "0");
-    if (input === null) return;
-
-    const initialAmount = Number(input);
-    if (!Number.isFinite(initialAmount) || initialAmount < 0) {
-      toast("El monto inicial debe ser un número mayor o igual a 0.");
-      return;
-    }
-
-    cash.current = {
-      date: today,
-      initialAmount,
-      openedAt: new Date().toISOString(),
-      movements: []
-    };
-    saveCash(cash);
-    renderCash();
-    toast(`Caja abierta con ${money(initialAmount)}.`);
+    openCashOpenModal();
   });
 
-  bind("#cash-close-btn", "click", async () => {
+  bind("#close-cash-open-modal", "click", closeCashOpenModal);
+  bind("#cancel-cash-open", "click", closeCashOpenModal);
+
+  if (cashOpenForm) {
+    cashOpenForm.addEventListener("submit", event => {
+      event.preventDefault();
+      const initialAmount = Number($("#cash-open-amount")?.value);
+      if (!Number.isFinite(initialAmount) || initialAmount < 0) {
+        toast("El monto inicial debe ser un número mayor o igual a 0.");
+        $("#cash-open-amount")?.focus();
+        return;
+      }
+
+      const cash = loadCash();
+      cash.current = {
+        date: todayISO(),
+        initialAmount,
+        openedAt: new Date().toISOString(),
+        movements: []
+      };
+      saveCash(cash);
+      closeCashOpenModal();
+      renderCash();
+      toast(`Caja abierta con ${money(initialAmount)}.`);
+    });
+  }
+
+  // Cerrar caja (modal)
+  const cashCloseModal = $("#cash-close-modal");
+  const cashCloseForm = $("#cash-close-form");
+
+  function openCashCloseModal() {
+    if (!cashCloseModal || !cashCloseForm) return;
     const summary = getCashSummary();
     if (!summary.isOpen) {
       toast("No hay caja abierta hoy.");
       return;
     }
-
-    const input = window.prompt(
-      `Monto esperado en caja: ${money(summary.expected)}\n\nIngresa el efectivo contado al cierre:`,
-      String(Math.round(summary.expected))
-    );
-    if (input === null) return;
-
-    const counted = Number(input);
-    if (!Number.isFinite(counted) || counted < 0) {
-      toast("El monto contado debe ser un número mayor o igual a 0.");
-      return;
+    cashCloseForm.reset();
+    const subtitle = $("#cash-close-subtitle");
+    if (subtitle) {
+      subtitle.textContent = `Esperado en caja: ${money(summary.expected)}`;
     }
+    const amountInput = $("#cash-close-amount");
+    if (amountInput) amountInput.value = String(Math.round(summary.expected));
+    cashCloseModal.classList.remove("hidden");
+    cashCloseModal.classList.add("flex");
+    document.body.style.overflow = "hidden";
+    amountInput?.focus();
+    amountInput?.select();
+  }
 
-    const difference = counted - summary.expected;
-    const confirmed = await confirmDialog(
-      `¿Cerrar caja del día?\n\nEsperado: ${money(summary.expected)}\nContado: ${money(counted)}\nDiferencia: ${difference >= 0 ? "+" : ""}${money(difference)}`,
-      { title: "Cerrar caja", acceptText: "Cerrar caja" }
-    );
-    if (!confirmed) return;
+  function closeCashCloseModal() {
+    if (!cashCloseModal) return;
+    cashCloseModal.classList.add("hidden");
+    cashCloseModal.classList.remove("flex");
+    document.body.style.overflow = "";
+  }
 
-    const cash = loadCash();
-    cash.history.push({
-      date: cash.current.date,
-      initialAmount: cash.current.initialAmount,
-      expected: summary.expected,
-      counted,
-      difference,
-      closedAt: new Date().toISOString()
+  bind("#cash-close-btn", "click", openCashCloseModal);
+  bind("#close-cash-close-modal", "click", closeCashCloseModal);
+  bind("#cancel-cash-close", "click", closeCashCloseModal);
+
+  if (cashCloseForm) {
+    cashCloseForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      const summary = getCashSummary();
+      if (!summary.isOpen) {
+        toast("No hay caja abierta hoy.");
+        return;
+      }
+
+      const counted = Number($("#cash-close-amount")?.value);
+      if (!Number.isFinite(counted) || counted < 0) {
+        toast("El monto contado debe ser un número mayor o igual a 0.");
+        $("#cash-close-amount")?.focus();
+        return;
+      }
+
+      const difference = counted - summary.expected;
+      closeCashCloseModal();
+
+      const confirmed = await confirmDialog(
+        `¿Cerrar caja del día?\n\nEsperado: ${money(summary.expected)}\nContado: ${money(counted)}\nDiferencia: ${difference >= 0 ? "+" : ""}${money(difference)}`,
+        { title: "Cerrar caja", acceptText: "Cerrar caja" }
+      );
+      if (!confirmed) return;
+
+      const cash = loadCash();
+      cash.history.push({
+        date: cash.current.date,
+        initialAmount: cash.current.initialAmount,
+        expected: summary.expected,
+        counted,
+        difference,
+        closedAt: new Date().toISOString()
+      });
+      cash.current = null;
+      saveCash(cash);
+      renderCash();
+      toast(`Caja cerrada. Diferencia: ${difference >= 0 ? "+" : ""}${money(difference)}.`);
     });
-    cash.current = null;
-    saveCash(cash);
-    renderCash();
-    toast(`Caja cerrada. Diferencia: ${difference >= 0 ? "+" : ""}${money(difference)}.`);
-  });
+  }
 
   bind("#cash-add-movement-btn", "click", openCashMovementModal);
   bind("#close-cash-movement-modal", "click", closeCashMovementModal);
