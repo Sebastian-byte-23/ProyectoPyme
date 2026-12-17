@@ -1246,6 +1246,15 @@ async function refresh() {
       renderProducts();
     }
 
+    // Mantiene los productos disponibles para la vista de reportes
+    window.__reportsProducts = products;
+    // Si la vista de reportes está visible, la refresca
+    const reportsView = document.getElementById("view-reportes");
+    if (reportsView && !reportsView.classList.contains("hidden") &&
+        typeof window.renderReports === "function") {
+      window.renderReports();
+    }
+
     // Actualiza el contenido de los paneles de detalle de las stat-cards
     updateStatDetails(stats, todaySalesTotal);
 
@@ -1867,6 +1876,11 @@ function init() {
       viewId: "view-clientes",
       title: "Clientes y fiados",
       breadcrumb: "Clientes y fiados"
+    },
+    reportes: {
+      viewId: "view-reportes",
+      title: "Reportes",
+      breadcrumb: "Reportes"
     }
   };
 
@@ -1880,7 +1894,7 @@ function init() {
     const config = VIEWS[sectionId] || VIEWS.resumen;
 
     // Oculta todas las vistas
-    document.querySelectorAll("#view-resumen, #view-inventario, #view-pos, #view-movimientos, #view-clientes").forEach(view => {
+    document.querySelectorAll("#view-resumen, #view-inventario, #view-pos, #view-movimientos, #view-clientes, #view-reportes").forEach(view => {
       view.classList.add("hidden");
     });
 
@@ -1905,6 +1919,15 @@ function init() {
     // Si es la vista de clientes, renderiza la tabla
     if (sectionId === "clientes") {
       renderClients();
+    }
+
+    // Si es la vista de reportes, renderiza los gráficos
+    if (sectionId === "reportes") {
+      // Asegura que los productos estén cargados para los reportes
+      window.__reportsProducts = products;
+      if (typeof window.renderReports === "function") {
+        window.renderReports();
+      }
     }
 
     // Actualiza hash de la URL (sin recargar)
