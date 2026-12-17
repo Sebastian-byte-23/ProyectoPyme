@@ -1337,8 +1337,8 @@ function init() {
                 <input
                   type="number"
                   min="0"
-                  step="${product.unit === "kg" ? "0.1" : "1"}"
-                  value="${qty}"
+                  step="1"
+                  value="${Math.round(qty)}"
                   data-pos-qty="${product.id}"
                   class="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-center text-sm font-semibold text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100" />
                 <button
@@ -1371,13 +1371,13 @@ function init() {
     }
 
     const existing = posCartItems.get(product.id);
-    const step = product.unit === "kg" ? 0.1 : 1;
+    const step = 1;
 
     if (existing) {
-      const nextQty = Math.min(existing.qty + step, stock);
+      const nextQty = Math.min(Math.round(existing.qty) + step, Math.floor(stock));
       existing.qty = nextQty;
     } else {
-      posCartItems.set(product.id, { product, qty: Math.min(step, stock) });
+      posCartItems.set(product.id, { product, qty: Math.min(step, Math.floor(stock)) });
     }
 
     posRenderCart();
@@ -1387,8 +1387,8 @@ function init() {
     const item = posCartItems.get(productId);
     if (!item) return;
 
-    const stock = Number(item.product.stock) || 0;
-    const parsed = Number(qty);
+    const stock = Math.floor(Number(item.product.stock) || 0);
+    const parsed = Math.round(Number(qty));
 
     if (!Number.isFinite(parsed) || parsed <= 0) {
       posCartItems.delete(productId);
@@ -1442,8 +1442,7 @@ function init() {
         const id = Number(inc.dataset.posInc);
         const item = posCartItems.get(id);
         if (item) {
-          const step = item.product.unit === "kg" ? 0.1 : 1;
-          posSetQty(id, item.qty + step);
+          posSetQty(id, Math.round(item.qty) + 1);
         }
         return;
       }
@@ -1453,8 +1452,7 @@ function init() {
         const id = Number(dec.dataset.posDec);
         const item = posCartItems.get(id);
         if (item) {
-          const step = item.product.unit === "kg" ? 0.1 : 1;
-          posSetQty(id, item.qty - step);
+          posSetQty(id, Math.round(item.qty) - 1);
         }
         return;
       }
