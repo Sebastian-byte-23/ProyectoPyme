@@ -379,7 +379,7 @@ function renderProducts() {
             </td>
 
             <td class="px-5 py-4">
-              <span class="rounded-full px-2.5 py-1 text-xs font-semibold ${
+              <span class="inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${
                 low
                   ? "bg-amber-100 text-amber-800"
                   : "bg-emerald-100 text-emerald-800"
