@@ -567,7 +567,7 @@ function init() {
     toast("Generando productos de prueba...");
     try {
       const result = await window.seedProducts(40);
-      toast(`Listo: ${result.created} creados, ${result.skipped} omitidos.`);
+      toast(`Listo: ${result.created} productos agregados.`);
     } catch (error) {
       console.error("[seed] Error:", error);
       toast("No se pudieron generar los productos de prueba.");

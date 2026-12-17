@@ -44,23 +44,17 @@ function randInt(rng, min, max) {
   return Math.floor(rng() * (max - min + 1)) + min;
 }
 
-function generateSeedProducts(count = 40, seed = 12345) {
+function generateSeedProducts(count = 40, seed = Date.now()) {
   const rng = makeRng(seed);
-  const usedNames = new Set();
-  const usedBarcodes = new Set();
   const products = [];
 
-  let attempts = 0;
-  const maxAttempts = count * 20;
+  // Sufijo único por ejecución para que los productos no choquen con los existentes
+  const runTag = String(seed).slice(-5);
 
-  while (products.length < count && attempts < maxAttempts) {
-    attempts++;
-
+  for (let i = 0; i < count; i++) {
     const base = pick(rng, SEED_BASE_NAMES);
     const variant = pick(rng, SEED_VARIANTS);
-    const name = `${base}${variant}`;
-
-    if (usedNames.has(name.toLowerCase())) continue;
+    const name = `${base}${variant} #${runTag}-${i + 1}`;
 
     const category = pick(rng, SEED_CATEGORIES);
     const unit = rng() < 0.25 ? "kg" : "unidad";
@@ -76,13 +70,7 @@ function generateSeedProducts(count = 40, seed = 12345) {
       : randInt(rng, minStock + 1, minStock + 40);
 
     // Código de barras único tipo EAN-13 simulado
-    let barcode;
-    do {
-      barcode = "780" + String(randInt(rng, 1000000000, 9999999999));
-    } while (usedBarcodes.has(barcode));
-
-    usedNames.add(name.toLowerCase());
-    usedBarcodes.add(barcode);
+    const barcode = "780" + String(randInt(rng, 1000000000, 9999999999));
 
     products.push({
       name,
@@ -99,7 +87,7 @@ function generateSeedProducts(count = 40, seed = 12345) {
   return products;
 }
 
-async function seedProducts(count = 40, seed = 12345) {
+async function seedProducts(count = 40, seed = Date.now()) {
   if (!window.inventoryAPI) {
     console.error("[seed] window.inventoryAPI no está disponible.");
     return;
