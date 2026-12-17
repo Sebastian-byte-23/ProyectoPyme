@@ -25,8 +25,15 @@
                   width 220ms cubic-bezier(0.4, 0, 0.2, 1),
                   padding 220ms cubic-bezier(0.4, 0, 0.2, 1);
       box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.25);
-      overflow-y: auto;
-      overflow-x: hidden;
+      overflow: hidden;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    .sidebar::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
     }
 
     .sidebar.is-open {
@@ -766,7 +773,7 @@
   </div>
 
   <div id="product-modal"
-    class="fixed inset-0 z-20 hidden items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm"
+    class="fixed inset-0 z-20 hidden items-center justify-center overflow-hidden bg-slate-950/50 p-4 backdrop-blur-sm"
     role="dialog" aria-modal="true" aria-labelledby="product-modal-title">
     <div class="flex w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-slate-900/5">
       <div class="flex shrink-0 items-start justify-between border-b border-slate-100 bg-gradient-to-r from-indigo-50/60 to-white px-6 py-4">
@@ -783,8 +790,8 @@
           class="rounded-lg px-2 py-1 text-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-600">×</button>
       </div>
 
-      <form id="product-form" class="flex flex-col" novalidate>
-        <div class="px-6 py-4">
+      <form id="product-form" class="flex flex-col overflow-hidden" novalidate>
+        <div class="overflow-hidden px-6 py-4">
           <div class="grid gap-x-5 gap-y-4 md:grid-cols-2">
 
           <!-- Columna izquierda: información básica -->
