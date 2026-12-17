@@ -319,13 +319,10 @@ function renderProducts() {
 
   const filtered = products
     .filter(product => {
-      return [
-        product.name,
-        product.barcode || "",
-        product.category
-      ].some(value =>
-        value.toLocaleLowerCase("es-CL").includes(query)
-      );
+      if (!query) return true;
+      const haystack = `${product.name || ""} ${product.barcode || ""} ${product.category || ""}`
+        .toLocaleLowerCase("es-CL");
+      return haystack.includes(query);
     })
     .sort((a, b) => Number(b.id) - Number(a.id));
 
@@ -658,8 +655,12 @@ function init() {
   bind("#close-movement-modal", "click", closeMovementModal);
   bind("#cancel-movement", "click", closeMovementModal);
 
-  // Buscar productos
-  bind("#search-products", "input", renderProducts);
+  // Buscar productos (con debounce para no congelar la UI con muchos productos)
+  let searchTimer = null;
+  bind("#search-products", "input", () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(renderProducts, 200);
+  });
 
   // Actualizar margen en vivo
   bind("#product-cost", "input", updateMargin);
