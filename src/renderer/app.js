@@ -274,32 +274,41 @@ async function refresh() {
   }
 }
 
-// Agregar producto
-$("#open-product-modal").addEventListener("click", () => {
-  openModal();
-});
+function bind(selector, event, handler) {
+  const element = $(selector);
+  if (!element) {
+    console.warn(`Elemento no encontrado: ${selector}`);
+    return;
+  }
+  element.addEventListener(event, handler);
+}
 
-// Cerrar ventanas
-$("#close-product-modal").addEventListener("click", closeModal);
-$("#cancel-product").addEventListener("click", closeModal);
+function init() {
+  // Agregar producto
+  bind("#open-product-modal", "click", () => {
+    openModal();
+  });
 
-$("#open-movement-modal").addEventListener(
-  "click",
-  openMovementModal
-);
+  // Cerrar ventanas
+  bind("#close-product-modal", "click", closeModal);
+  bind("#cancel-product", "click", closeModal);
 
-$("#close-movement-modal").addEventListener(
-  "click",
-  closeMovementModal
-);
+  bind("#open-movement-modal", "click", openMovementModal);
+  bind("#close-movement-modal", "click", closeMovementModal);
+  bind("#cancel-movement", "click", closeMovementModal);
 
-$("#cancel-movement").addEventListener(
-  "click",
-  closeMovementModal
-);
+  // Buscar productos
+  bind("#search-products", "input", renderProducts);
 
-// Buscar productos
-$("#search-products").addEventListener("input", renderProducts);
+  // Carga inicial
+  refresh();
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", init);
+} else {
+  init();
+}
 
 // Editar y eliminar productos
 $("#products-table").addEventListener("click", async event => {
