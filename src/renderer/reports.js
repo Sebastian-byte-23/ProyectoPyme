@@ -43,6 +43,73 @@
     return Array.isArray(window.__reportsProducts) ? window.__reportsProducts : [];
   }
 
+  // ---------- Tooltip global ----------
+  let tooltipEl = null;
+
+  function ensureTooltip() {
+    if (tooltipEl) return tooltipEl;
+    tooltipEl = document.createElement("div");
+    tooltipEl.id = "reports-tooltip";
+    tooltipEl.style.cssText = `
+      position: fixed;
+      z-index: 9999;
+      pointer-events: none;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.95);
+      color: #f8fafc;
+      font-size: 12px;
+      line-height: 1.35;
+      box-shadow: 0 10px 25px -5px rgba(0,0,0,0.35);
+      opacity: 0;
+      transform: translate(-50%, -120%);
+      transition: opacity 120ms ease;
+      max-width: 240px;
+      white-space: nowrap;
+    `;
+    document.body.appendChild(tooltipEl);
+    return tooltipEl;
+  }
+
+  function showTooltip(html, x, y) {
+    const el = ensureTooltip();
+    el.innerHTML = html;
+    el.style.left = x + "px";
+    el.style.top = y + "px";
+    el.style.opacity = "1";
+  }
+
+  function hideTooltip() {
+    if (!tooltipEl) return;
+    tooltipEl.style.opacity = "0";
+  }
+
+  // ---------- Panel de detalle (al hacer clic en un gráfico) ----------
+  function renderDetailPanel(container, title, rows) {
+    if (!container) return;
+    const existing = container.querySelector(".report-detail-panel");
+    if (existing) existing.remove();
+
+    const panel = document.createElement("div");
+    panel.className = "report-detail-panel mt-4 rounded-xl border border-indigo-200 bg-indigo-50/60 p-4 text-sm";
+    panel.innerHTML = `
+      <div class="mb-2 flex items-center justify-between gap-2">
+        <p class="font-semibold text-slate-900">${esc(title)}</p>
+        <button type="button" class="report-detail-close rounded-lg px-2 py-0.5 text-xs font-semibold text-slate-500 hover:bg-white hover:text-slate-800">Cerrar ✕</button>
+      </div>
+      <div class="space-y-1">
+        ${rows.map(r => `
+          <div class="flex items-center justify-between gap-3">
+            <span class="text-slate-600">${esc(r.label)}</span>
+            <span class="font-semibold text-slate-900">${r.value}</span>
+          </div>
+        `).join("")}
+      </div>
+    `;
+    panel.querySelector(".report-detail-close").addEventListener("click", () => panel.remove());
+    container.appendChild(panel);
+  }
+
   // ---------- Gráfico de barras verticales ----------
   function barChartSVG(data, { height = 220, color = "#6366f1", labelColor = "#64748b" } = {}) {
     if (!data.length) {
@@ -62,14 +129,15 @@
       const y = padT + chartH - h;
       const label = String(d.label || "").slice(0, 10);
       return `
-        <g>
-          <rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="4" fill="${color}" opacity="0.85">
-            <title>${esc(d.label)}: ${fmtNum(d.value, 2)}</title>
+        <g class="report-bar" data-chart="category" data-label="${esc(d.label)}" data-value="${d.value}"
+           style="cursor:pointer">
+          <rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="4" fill="${color}" opacity="0.85"
+            class="report-bar-rect" style="transition: opacity 150ms ease, transform 150ms ease; transform-origin: ${x + barW / 2}px ${padT + chartH}px;">
           </rect>
           <text x="${x + barW / 2}" y="${padT + chartH + 16}" text-anchor="middle"
-            font-size="10" fill="${labelColor}">${esc(label)}</text>
+            font-size="10" fill="${labelColor}" style="pointer-events:none">${esc(label)}</text>
           <text x="${x + barW / 2}" y="${y - 4}" text-anchor="middle"
-            font-size="10" font-weight="600" fill="${labelColor}">${fmtNum(d.value, 0)}</text>
+            font-size="10" font-weight="600" fill="${labelColor}" style="pointer-events:none">${fmtNum(d.value, 0)}</text>
         </g>
       `;
     }).join("");
@@ -102,8 +170,9 @@
           stroke="${seg.color}" stroke-width="${thickness}"
           stroke-dasharray="${dash} ${circ - dash}"
           stroke-dashoffset="${-offset}"
-          transform="rotate(-90 ${cx} ${cy})">
-          <title>${esc(seg.label)}: ${fmtNum(seg.value, 2)}</title>
+          transform="rotate(-90 ${cx} ${cy})"
+          class="report-donut-seg" data-chart="stock" data-label="${esc(seg.label)}" data-value="${seg.value}"
+          style="cursor:pointer; transition: stroke-width 150ms ease, opacity 150ms ease;">
         </circle>
       `;
       offset += dash;
@@ -111,7 +180,8 @@
     }).join("");
 
     const legend = segments.map(seg => `
-      <div class="flex items-center gap-2 text-xs">
+      <div class="report-donut-legend flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-xs transition hover:bg-slate-100"
+           data-chart="stock" data-label="${esc(seg.label)}" data-value="${seg.value}">
         <span class="inline-block h-3 w-3 rounded-sm" style="background:${seg.color}"></span>
         <span class="text-slate-600">${esc(seg.label)}</span>
         <span class="ml-auto font-semibold text-slate-800">${fmtNum(seg.value, 0)}</span>
@@ -153,11 +223,14 @@
     const area = `${path} L ${coords[coords.length - 1].x} ${padT + chartH} L ${coords[0].x} ${padT + chartH} Z`;
 
     const dots = coords.map(c => `
-      <circle cx="${c.x}" cy="${c.y}" r="4" fill="${color}">
-        <title>${esc(c.label)}: ${fmtMoney(c.value)}</title>
-      </circle>
-      <text x="${c.x}" y="${padT + chartH + 16}" text-anchor="middle"
-        font-size="10" fill="#64748b">${esc(c.label)}</text>
+      <g class="report-line-point" data-chart="sales" data-label="${esc(c.label)}" data-value="${c.value}"
+         style="cursor:pointer">
+        <circle cx="${c.x}" cy="${c.y}" r="10" fill="transparent"/>
+        <circle cx="${c.x}" cy="${c.y}" r="4" fill="${color}"
+          class="report-line-dot" style="transition: r 150ms ease, opacity 150ms ease;"/>
+        <text x="${c.x}" y="${padT + chartH + 16}" text-anchor="middle"
+          font-size="10" fill="#64748b" style="pointer-events:none">${esc(c.label)}</text>
+      </g>
     `).join("");
 
     return `
@@ -180,13 +253,14 @@
     return data.map(d => {
       const pct = (d.value / max) * 100;
       return `
-        <div class="mb-2">
+        <div class="report-hbar mb-2 cursor-pointer rounded-lg p-1 transition hover:bg-slate-50"
+             data-chart="top" data-label="${esc(d.label)}" data-value="${d.value}">
           <div class="mb-1 flex items-center justify-between text-xs">
             <span class="truncate font-medium text-slate-700">${esc(d.label)}</span>
             <span class="ml-2 shrink-0 font-semibold text-slate-900">${fmtMoney(d.value)}</span>
           </div>
           <div class="h-2 w-full overflow-hidden rounded-full bg-slate-200">
-            <div class="h-full rounded-full" style="width:${pct}%;background:${color}"></div>
+            <div class="h-full rounded-full report-hbar-fill" style="width:${pct}%;background:${color};transition: width 300ms ease, filter 150ms ease;"></div>
           </div>
         </div>
       `;
@@ -409,6 +483,151 @@
         </article>
       </section>
     `;
+
+    // Adjunta la interactividad a los gráficos recién renderizados
+    attachChartInteractivity(container);
+  }
+
+  // ---------- Interactividad: hover, tooltip y click ----------
+  function attachChartInteractivity(container) {
+    if (!container) return;
+
+    // Hover: muestra tooltip y resalta el elemento
+    container.addEventListener("mousemove", event => {
+      const target = event.target.closest("[data-chart]");
+      if (!target) {
+        hideTooltip();
+        return;
+      }
+
+      const chart = target.dataset.chart;
+      const label = target.dataset.label || "";
+      const value = Number(target.dataset.value) || 0;
+
+      let html = "";
+      if (chart === "category") {
+        html = `<strong>${esc(label)}</strong><br>${fmtNum(value, 0)} producto${value === 1 ? "" : "s"}`;
+      } else if (chart === "stock") {
+        html = `<strong>${esc(label)}</strong><br>${fmtNum(value, 0)} producto${value === 1 ? "" : "s"}`;
+      } else if (chart === "sales") {
+        html = `<strong>${esc(label)}</strong><br>${fmtMoney(value)}`;
+      } else if (chart === "top") {
+        html = `<strong>${esc(label)}</strong><br>${fmtMoney(value)} en stock`;
+      }
+
+      showTooltip(html, event.clientX, event.clientY);
+
+      // Resalta el elemento activo
+      container.querySelectorAll(".is-hovered").forEach(el => el.classList.remove("is-hovered"));
+      target.classList.add("is-hovered");
+
+      if (chart === "category") {
+        const rect = target.querySelector(".report-bar-rect");
+        if (rect) rect.style.opacity = "1";
+      } else if (chart === "stock") {
+        target.style.strokeWidth = "34";
+      } else if (chart === "sales") {
+        const dot = target.querySelector(".report-line-dot");
+        if (dot) dot.setAttribute("r", "6");
+      } else if (chart === "top") {
+        const fill = target.querySelector(".report-hbar-fill");
+        if (fill) fill.style.filter = "brightness(1.15)";
+      }
+    });
+
+    container.addEventListener("mouseleave", () => {
+      hideTooltip();
+      container.querySelectorAll(".is-hovered").forEach(el => {
+        el.classList.remove("is-hovered");
+        const rect = el.querySelector(".report-bar-rect");
+        if (rect) rect.style.opacity = "0.85";
+        if (el.classList.contains("report-donut-seg")) el.style.strokeWidth = "";
+        const dot = el.querySelector(".report-line-dot");
+        if (dot) dot.setAttribute("r", "4");
+        const fill = el.querySelector(".report-hbar-fill");
+        if (fill) fill.style.filter = "";
+      });
+    });
+
+    // Click: muestra panel de detalle debajo del gráfico
+    container.addEventListener("click", event => {
+      const target = event.target.closest("[data-chart]");
+      if (!target) return;
+
+      const chart = target.dataset.chart;
+      const label = target.dataset.label || "";
+      const value = Number(target.dataset.value) || 0;
+
+      // Encuentra el contenedor del gráfico (article) para insertar el panel
+      const article = target.closest("article");
+      if (!article) return;
+
+      const data = computeReportData();
+      let title = "";
+      let rows = [];
+
+      if (chart === "category") {
+        const products = getProducts().filter(p => (p.category || "General") === label);
+        title = `Categoría: ${label}`;
+        rows = [
+          { label: "Productos en esta categoría", value: fmtNum(products.length) },
+          { label: "Unidades totales", value: fmtNum(products.reduce((s, p) => s + (Number(p.stock) || 0), 0), 2) },
+          { label: "Valor a costo", value: fmtMoney(products.reduce((s, p) => s + (Number(p.stock) || 0) * (Number(p.cost_price) || 0), 0)) },
+          { label: "Valor a venta", value: fmtMoney(products.reduce((s, p) => s + (Number(p.stock) || 0) * (Number(p.sale_price) || 0), 0)) }
+        ];
+      } else if (chart === "stock") {
+        const products = getProducts();
+        let filtered = [];
+        if (label === "Disponible") filtered = products.filter(p => Number(p.stock) > 5);
+        else if (label === "Stock bajo") filtered = products.filter(p => Number(p.stock) > 0 && Number(p.stock) <= 5);
+        else if (label === "Sin stock") filtered = products.filter(p => Number(p.stock) <= 0);
+        title = `Estado: ${label}`;
+        rows = [
+          { label: "Productos", value: fmtNum(filtered.length) },
+          { label: "Valor a costo", value: fmtMoney(filtered.reduce((s, p) => s + (Number(p.stock) || 0) * (Number(p.cost_price) || 0), 0)) }
+        ];
+        if (filtered.length && filtered.length <= 8) {
+          filtered.forEach(p => rows.push({
+            label: p.name,
+            value: `${fmtNum(p.stock, 2)} ${p.unit === "kg" ? "kg" : "un."}`
+          }));
+        }
+      } else if (chart === "sales") {
+        const sales = safeParse(REPORTS_SALES_KEY, []);
+        const daySales = sales.filter(s => {
+          const d = new Date(s.date);
+          const lbl = d.toLocaleDateString("es-CL", { day: "2-digit", month: "2-digit" });
+          return lbl === label;
+        });
+        title = `Ventas del ${label}`;
+        const byMethod = daySales.reduce((acc, s) => {
+          const m = s.method || "efectivo";
+          acc[m] = (acc[m] || 0) + (Number(s.total) || 0);
+          return acc;
+        }, {});
+        rows = [
+          { label: "Total del día", value: fmtMoney(value) },
+          { label: "Cantidad de ventas", value: fmtNum(daySales.length) },
+          { label: "Efectivo", value: fmtMoney(byMethod.efectivo || 0) },
+          { label: "Débito", value: fmtMoney(byMethod.debito || 0) },
+          { label: "Transferencia", value: fmtMoney(byMethod.transferencia || 0) }
+        ];
+      } else if (chart === "top") {
+        const product = getProducts().find(p => p.name === label);
+        title = `Producto: ${label}`;
+        if (product) {
+          rows = [
+            { label: "Stock actual", value: `${fmtNum(product.stock, 2)} ${product.unit === "kg" ? "kg" : "un."}` },
+            { label: "Costo unitario", value: fmtMoney(product.cost_price) },
+            { label: "Precio venta", value: fmtMoney(product.sale_price) },
+            { label: "Valor en stock (costo)", value: fmtMoney((Number(product.stock) || 0) * (Number(product.cost_price) || 0)) },
+            { label: "Valor en stock (venta)", value: fmtMoney((Number(product.stock) || 0) * (Number(product.sale_price) || 0)) }
+          ];
+        }
+      }
+
+      renderDetailPanel(article, title, rows);
+    });
   }
 
   // Expone la función para que app.js la invoque al mostrar la vista
