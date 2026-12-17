@@ -310,7 +310,8 @@ function closeMovementModal() {
 }
 
 function renderProducts() {
-  const query = $("#search-products").value
+  const searchInput = $("#search-products");
+  const query = (searchInput?.value || "")
     .trim()
     .toLocaleLowerCase("es-CL");
 
@@ -467,24 +468,33 @@ function renderMovements(movements) {
 
 async function refresh() {
   try {
+    if (!window.inventoryAPI) {
+      console.error("[refresh] window.inventoryAPI no está disponible.");
+      return;
+    }
+
     const [loadedProducts, stats, movements] = await Promise.all([
       window.inventoryAPI.getProducts(),
       window.inventoryAPI.getDashboardStats(),
       window.inventoryAPI.getStockMovements()
     ]);
 
-    products = loadedProducts;
+    console.log("[refresh] Productos recibidos:", loadedProducts);
+    console.log("[refresh] Stats:", stats);
+    console.log("[refresh] Movimientos:", movements);
 
-    $("#stat-products").textContent = stats.products;
-    $("#stat-low-stock").textContent = stats.lowStock;
-    $("#stat-stock-value").textContent = money(stats.stockValue);
-    $("#stat-sales").textContent = money(stats.todaySales);
+    products = Array.isArray(loadedProducts) ? loadedProducts : [];
+
+    if ($("#stat-products")) $("#stat-products").textContent = stats?.products ?? 0;
+    if ($("#stat-low-stock")) $("#stat-low-stock").textContent = stats?.lowStock ?? 0;
+    if ($("#stat-stock-value")) $("#stat-stock-value").textContent = money(stats?.stockValue ?? 0);
+    if ($("#stat-sales")) $("#stat-sales").textContent = money(stats?.todaySales ?? 0);
 
     renderProducts();
-    renderMovements(movements);
+    renderMovements(Array.isArray(movements) ? movements : []);
 
   } catch (error) {
-    console.error(error);
+    console.error("[refresh] Error:", error);
     toast(friendlyError(error));
   }
 }
