@@ -371,6 +371,30 @@
     </div>
   </div>
 
+  <div id="confirm-modal"
+    class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm"
+    role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+    <div class="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl ring-1 ring-slate-900/5">
+      <div class="flex items-start gap-3">
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100 text-lg font-bold text-red-600">!</div>
+        <div class="min-w-0">
+          <h3 id="confirm-modal-title" class="text-base font-semibold text-slate-900">Confirmar acción</h3>
+          <p id="confirm-modal-message" class="mt-1 text-sm text-slate-600"></p>
+        </div>
+      </div>
+      <div class="mt-6 flex justify-end gap-2">
+        <button type="button" id="confirm-cancel"
+          class="rounded-lg border-2 border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100">
+          Cancelar
+        </button>
+        <button type="button" id="confirm-accept"
+          class="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700">
+          Eliminar
+        </button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast"
     class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl bg-slate-900 px-4 py-3 text-sm text-white shadow-xl"></div>
   <script src="./app.js"></script>

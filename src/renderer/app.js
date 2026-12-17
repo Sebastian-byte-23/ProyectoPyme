@@ -53,6 +53,50 @@ const money = (value) =>
     maximumFractionDigits: 0
   }).format(value || 0);
 
+function confirmDialog(message, { title = "Confirmar acción", acceptText = "Eliminar" } = {}) {
+  return new Promise(resolve => {
+    const modal = $("#confirm-modal");
+    const titleEl = $("#confirm-modal-title");
+    const msgEl = $("#confirm-modal-message");
+    const acceptBtn = $("#confirm-accept");
+    const cancelBtn = $("#confirm-cancel");
+
+    if (!modal || !acceptBtn || !cancelBtn) {
+      // Fallback al confirm nativo si falta el modal
+      resolve(window.confirm(message));
+      return;
+    }
+
+    if (titleEl) titleEl.textContent = title;
+    if (msgEl) msgEl.textContent = message;
+    acceptBtn.textContent = acceptText;
+
+    const cleanup = (result) => {
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      acceptBtn.removeEventListener("click", onAccept);
+      cancelBtn.removeEventListener("click", onCancel);
+      modal.removeEventListener("click", onBackdrop);
+      document.removeEventListener("keydown", onKey);
+      resolve(result);
+    };
+
+    const onAccept = () => cleanup(true);
+    const onCancel = () => cleanup(false);
+    const onBackdrop = (e) => { if (e.target === modal) cleanup(false); };
+    const onKey = (e) => { if (e.key === "Escape") cleanup(false); };
+
+    acceptBtn.addEventListener("click", onAccept);
+    cancelBtn.addEventListener("click", onCancel);
+    modal.addEventListener("click", onBackdrop);
+    document.addEventListener("keydown", onKey);
+
+    modal.classList.remove("hidden");
+    modal.classList.add("flex");
+    acceptBtn.focus();
+  });
+}
+
 function toast(message) {
   const element = $("#toast");
   if (!element) return;
@@ -549,8 +593,9 @@ function init() {
       return;
     }
 
-    const confirmed = confirm(
-      `¿Estás seguro de eliminar TODOS los productos (${products.length})? Esta acción no se puede deshacer.`
+    const confirmed = await confirmDialog(
+      `¿Estás seguro de eliminar TODOS los productos (${products.length})? Esta acción no se puede deshacer.`,
+      { title: "Borrar todos los productos", acceptText: "Borrar todos" }
     );
     if (!confirmed) return;
 
@@ -823,8 +868,9 @@ function init() {
     }
 
     if (button.dataset.action === "delete") {
-      const confirmed = confirm(
-        `¿Estás seguro de eliminar "${product.name}"?`
+      const confirmed = await confirmDialog(
+        `¿Estás seguro de eliminar "${product.name}"? Esta acción no se puede deshacer.`,
+        { title: "Eliminar producto", acceptText: "Eliminar" }
       );
 
       if (!confirmed) return;
