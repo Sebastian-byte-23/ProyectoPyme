@@ -350,10 +350,14 @@ function renderProducts() {
     });
 
   // Actualizar indicadores de orden en el encabezado
+  // Si el orden es el por defecto (id desc), no se muestra indicador en ninguna columna
+  const isDefaultSort = sortKey === "id" && sortDir === "desc";
+
   document.querySelectorAll(".sort-btn").forEach(btn => {
     const indicator = btn.querySelector(".sort-indicator");
     if (!indicator) return;
-    if (btn.dataset.sort === sortKey) {
+
+    if (!isDefaultSort && btn.dataset.sort === sortKey) {
       indicator.textContent = sortDir === "asc" ? "▲" : "▼";
       indicator.classList.remove("opacity-60");
       indicator.classList.add("opacity-100");
@@ -737,16 +741,24 @@ function init() {
   });
 
   // Ordenar por columna al hacer clic en el encabezado
+  // Ciclo: asc -> desc -> volver al orden por defecto (id desc)
   document.querySelectorAll(".sort-btn").forEach(btn => {
     btn.addEventListener("click", () => {
       const key = btn.dataset.sort;
+
       if (sortKey === key) {
-        sortDir = sortDir === "asc" ? "desc" : "asc";
+        if (sortDir === "asc") {
+          sortDir = "desc";
+        } else {
+          // Tercer clic: volver al orden por defecto
+          sortKey = "id";
+          sortDir = "desc";
+        }
       } else {
         sortKey = key;
         sortDir = "asc";
       }
-      currentPage = 1;
+
       renderProducts();
     });
   });
