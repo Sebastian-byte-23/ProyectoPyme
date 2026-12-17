@@ -980,16 +980,20 @@ function init() {
 
   // Borrar todos los movimientos
   bind("#delete-all-movements", "click", async event => {
+    console.log("[movements] Click en borrar todos");
     const all = loadMovements();
+    console.log("[movements] Movimientos actuales:", all.length);
     if (!all.length) {
       toast("No hay movimientos para borrar.");
       return;
     }
 
+    console.log("[movements] Abriendo confirmDialog...");
     const confirmed = await confirmDialog(
       `¿Estás seguro de eliminar TODOS los movimientos (${all.length})? Esta acción no se puede deshacer.`,
       { title: "Borrar todos los movimientos", acceptText: "Borrar todos" }
     );
+    console.log("[movements] confirmDialog resolvió con:", confirmed);
     if (!confirmed) return;
 
     const button = event.currentTarget;
