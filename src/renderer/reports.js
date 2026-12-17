@@ -43,6 +43,9 @@
     return Array.isArray(window.__reportsProducts) ? window.__reportsProducts : [];
   }
 
+  // ---------- Estado del filtro de stock ----------
+  let stockFilter = null; // null | "out" | "low" | "ok"
+
   // ---------- Tooltip global ----------
   let tooltipEl = null;
 
@@ -487,6 +490,32 @@
     };
   }
 
+  // ---------- Render del gráfico de stock según el filtro activo ----------
+  function renderStockChartByFilter(allProducts) {
+    if (!stockFilter) {
+      return `<p class="py-10 text-center text-sm text-slate-500">
+        Selecciona un estado arriba para ver los productos correspondientes.
+      </p>`;
+    }
+
+    let filtered = [];
+    if (stockFilter === "out") {
+      filtered = allProducts.filter(p => p.value <= 0);
+    } else if (stockFilter === "low") {
+      filtered = allProducts.filter(p => p.value > 0 && p.value <= p.minStock);
+    } else if (stockFilter === "ok") {
+      filtered = allProducts.filter(p => p.value > p.minStock);
+    }
+
+    if (!filtered.length) {
+      return `<p class="py-10 text-center text-sm text-slate-500">
+        No hay productos en este estado.
+      </p>`;
+    }
+
+    return stockBarChartSVG(filtered);
+  }
+
   // ---------- Render principal ----------
   function renderReports() {
     const container = document.getElementById("reports-content");
@@ -541,27 +570,33 @@
       <section class="report-card p-5">
         <h3 class="report-card-title">Stock de todos los productos</h3>
         <p class="report-card-subtitle">
-          Todos los productos ordenados de menor a mayor stock.
+          Haz clic en un estado para ver solo esos productos.
           ${data.lowestStockProducts.some(p => p.value <= 0)
             ? `<strong class="text-red-600">Hay productos sin stock.</strong>`
             : ""}
         </p>
-        <div class="mt-4 flex flex-wrap items-center gap-3 text-xs">
-          <span class="flex items-center gap-1.5">
+        <div class="mt-4 flex flex-wrap items-center gap-2 text-xs">
+          <button type="button" class="report-stock-filter ${stockFilter === "out" ? "is-active" : ""}"
+                  data-stock-filter="out">
             <span class="inline-block h-3 w-3 rounded-sm" style="background:#ef4444"></span>
-            <span class="report-legend-label">Sin stock</span>
-          </span>
-          <span class="flex items-center gap-1.5">
+            <span>Sin stock</span>
+            <span class="report-stock-filter-count">${data.lowestStockProducts.filter(p => p.value <= 0).length}</span>
+          </button>
+          <button type="button" class="report-stock-filter ${stockFilter === "low" ? "is-active" : ""}"
+                  data-stock-filter="low">
             <span class="inline-block h-3 w-3 rounded-sm" style="background:#f59e0b"></span>
-            <span class="report-legend-label">Bajo mínimo</span>
-          </span>
-          <span class="flex items-center gap-1.5">
+            <span>Bajo mínimo</span>
+            <span class="report-stock-filter-count">${data.lowestStockProducts.filter(p => p.value > 0 && p.value <= p.minStock).length}</span>
+          </button>
+          <button type="button" class="report-stock-filter ${stockFilter === "ok" ? "is-active" : ""}"
+                  data-stock-filter="ok">
             <span class="inline-block h-3 w-3 rounded-sm" style="background:#10b981"></span>
-            <span class="report-legend-label">Sobre mínimo</span>
-          </span>
+            <span>Sobre mínimo</span>
+            <span class="report-stock-filter-count">${data.lowestStockProducts.filter(p => p.value > p.minStock).length}</span>
+          </button>
         </div>
         <div class="mt-4">
-          ${stockBarChartSVG(data.lowestStockProducts)}
+          ${renderStockChartByFilter(data.lowestStockProducts)}
         </div>
       </section>
 
@@ -701,6 +736,15 @@
 
     // Click: muestra panel de detalle debajo del gráfico
     container.addEventListener("click", event => {
+      // Filtro de estado de stock
+      const filterBtn = event.target.closest("[data-stock-filter]");
+      if (filterBtn) {
+        const next = filterBtn.dataset.stockFilter;
+        stockFilter = stockFilter === next ? null : next;
+        renderReports();
+        return;
+      }
+
       const target = event.target.closest("[data-chart]");
       if (!target) return;
 
