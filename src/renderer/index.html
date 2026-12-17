@@ -533,11 +533,11 @@
       --success-soft: #064e3b;
       --warning: #fbbf24;
       --warning-soft: #422006;
-      --table-head-bg: #0f172a;
-      --table-head-text: #cbd5e1;
-      --row-odd: #111827;
-      --row-even: #0f172a;
-      --row-hover: #1e1b4b;
+      --table-head-bg: #1e293b;
+      --table-head-text: #e2e8f0;
+      --row-odd: #0f172a;
+      --row-even: #1a2334;
+      --row-hover: #312e81;
       --shadow-color: 0 0 0;
     }
 
@@ -586,6 +586,7 @@
 
     #products-table tr {
       background-color: var(--row-odd) !important;
+      border-color: var(--border-subtle) !important;
     }
 
     #products-table tr:nth-child(even) {
@@ -598,6 +599,7 @@
 
     #products-table td {
       color: var(--text-secondary);
+      border-color: var(--border-subtle) !important;
     }
 
     #products-table td p.font-semibold,
@@ -608,6 +610,58 @@
     thead {
       background-color: var(--table-head-bg) !important;
       color: var(--table-head-text) !important;
+      border-color: var(--border-strong) !important;
+    }
+
+    thead th {
+      color: var(--table-head-text) !important;
+    }
+
+    /* En modo oscuro, refuerza el contraste de la tabla */
+    html.dark #products-table tr {
+      background-color: var(--row-odd) !important;
+    }
+
+    html.dark #products-table tr:nth-child(even) {
+      background-color: var(--row-even) !important;
+    }
+
+    html.dark #products-table tr:hover {
+      background-color: var(--row-hover) !important;
+    }
+
+    html.dark #products-table td {
+      color: #e2e8f0 !important;
+    }
+
+    html.dark #products-table td p.font-semibold,
+    html.dark #products-table td.font-semibold {
+      color: #f8fafc !important;
+    }
+
+    html.dark #products-table td .text-slate-500,
+    html.dark #products-table td .text-slate-700,
+    html.dark #products-table td .text-slate-800 {
+      color: #cbd5e1 !important;
+    }
+
+    html.dark thead {
+      background-color: #1e293b !important;
+      color: #f1f5f9 !important;
+    }
+
+    html.dark thead th {
+      color: #f1f5f9 !important;
+    }
+
+    html.dark #products-table .bg-amber-100 {
+      background-color: #78350f !important;
+      color: #fde68a !important;
+    }
+
+    html.dark #products-table .bg-emerald-100 {
+      background-color: #064e3b !important;
+      color: #a7f3d0 !important;
     }
 
     /* Inputs y selects */
