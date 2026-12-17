@@ -2539,15 +2539,16 @@ function init() {
 
   bind("#client-movement-form", "submit", event => {
     event.preventDefault();
-    const form = event.currentTarget;
     const clientId = Number($("#client-movement-client-id").value);
     const type = $("#client-movement-type").value;
-    const amount = Number(form.elements.amount.value);
-    const note = form.elements.note.value.trim();
+    const amountInput = $("#client-movement-amount");
+    const noteInput = $("#client-movement-note");
+    const amount = Number(amountInput?.value);
+    const note = (noteInput?.value || "").trim();
 
     if (!Number.isFinite(amount) || amount <= 0) {
       toast("El monto debe ser mayor a 0.");
-      form.elements.amount.focus();
+      amountInput?.focus();
       return;
     }
 
