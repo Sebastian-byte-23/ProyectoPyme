@@ -716,7 +716,19 @@ function init() {
 
   // Buscar productos (con debounce para no congelar la UI con muchos productos)
   let searchTimer = null;
-  bind("#search-products", "input", () => {
+  bind("#search-products", "input", event => {
+    const input = event.currentTarget;
+    const raw = input.value;
+    const capitalized = capitalizeWords(raw);
+
+    if (capitalized !== raw) {
+      const pos = input.selectionStart;
+      input.value = capitalized;
+      try {
+        input.setSelectionRange(pos, pos);
+      } catch (_) { /* noop */ }
+    }
+
     clearTimeout(searchTimer);
     searchTimer = setTimeout(() => {
       currentPage = 1;
