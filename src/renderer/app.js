@@ -317,15 +317,17 @@ function renderProducts() {
     .trim()
     .toLocaleLowerCase("es-CL");
 
-  const filtered = products.filter(product => {
-    return [
-      product.name,
-      product.barcode || "",
-      product.category
-    ].some(value =>
-      value.toLocaleLowerCase("es-CL").includes(query)
-    );
-  });
+  const filtered = products
+    .filter(product => {
+      return [
+        product.name,
+        product.barcode || "",
+        product.category
+      ].some(value =>
+        value.toLocaleLowerCase("es-CL").includes(query)
+      );
+    })
+    .sort((a, b) => Number(b.id) - Number(a.id));
 
   $("#products-count").textContent =
     `${filtered.length} ${filtered.length === 1 ? "producto" : "productos"}`;
