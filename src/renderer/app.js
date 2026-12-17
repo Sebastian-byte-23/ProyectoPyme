@@ -1214,9 +1214,6 @@ function init() {
     transferencia: "Transferencia"
   };
 
-  const posCashWrapper = $("#pos-cash-wrapper");
-  const posCashReceived = $("#pos-cash-received");
-
   function posGetTotal() {
     return Array.from(posCartItems.values())
       .reduce((sum, { product, qty }) => sum + Number(product.sale_price) * qty, 0);
@@ -1231,15 +1228,6 @@ function init() {
       btn.classList.toggle("is-active", active);
       btn.setAttribute("aria-checked", active ? "true" : "false");
     });
-
-    // El campo de efectivo recibido solo se muestra si el método es efectivo
-    if (posCashWrapper) {
-      posCashWrapper.classList.toggle("hidden", method !== "efectivo");
-    }
-
-    if (method !== "efectivo" && posCashReceived) {
-      posCashReceived.value = "";
-    }
   }
 
   document.querySelectorAll(".pay-method").forEach(btn => {
@@ -1518,7 +1506,6 @@ function init() {
         posRenderCart();
         if (posSearch) posSearch.value = "";
         posRenderResults("");
-        if (posCashReceived) posCashReceived.value = "";
 
         await refresh();
 
