@@ -124,15 +124,15 @@ function updateMargin() {
   if (!el) return;
 
   if (sale <= 0 || cost <= 0) {
-    el.innerHTML = `Margen de ganancia: <span class="font-medium text-slate-700">—</span>`;
+    el.innerHTML = `Margen de ganancia: <span class="font-semibold text-slate-900">—</span>`;
     return;
   }
 
   const profit = sale - cost;
   const pct = (profit / cost) * 100;
-  const color = profit >= 0 ? "text-emerald-600" : "text-red-600";
+  const color = profit >= 0 ? "text-emerald-700" : "text-red-700";
 
-  el.innerHTML = `Margen de ganancia: <span class="font-medium ${color}">${money(profit)} (${pct.toFixed(1)}%)</span>`;
+  el.innerHTML = `Margen de ganancia: <span class="font-semibold ${color}">${money(profit)} (${pct.toFixed(1)}%)</span>`;
 }
 
 function updateStockUnit() {
