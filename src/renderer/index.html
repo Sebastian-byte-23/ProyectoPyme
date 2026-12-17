@@ -733,6 +733,25 @@
     /* ============================================================
        Botones — contraste en modo oscuro y feedback al pinchar
        ============================================================ */
+    /* Cursor pointer en todos los elementos clickeables */
+    button:not(:disabled),
+    a,
+    .nav-item,
+    .sort-btn,
+    .unit-option,
+    .search-clear,
+    .theme-toggle,
+    .sidebar-toggle,
+    .sidebar-open-btn,
+    [role="button"],
+    [role="radio"] {
+      cursor: pointer;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+    }
+
     /* Feedback universal al hacer clic */
     button:not(:disabled):active,
     .nav-item:active {
