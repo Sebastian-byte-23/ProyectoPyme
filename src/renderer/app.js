@@ -409,6 +409,3 @@ $("#movement-form").addEventListener("submit", async event => {
     toast(error.message || "No se pudo registrar el movimiento.");
   }
 });
-
-// Carga inicial
-refresh();
