@@ -239,28 +239,6 @@ function updateStatDetails(stats, todaySalesTotal) {
   });
 }
 
-function toggleStatDetail(card) {
-  if (!card) return;
-  const detail = card.querySelector(".stat-detail");
-  if (!detail) return;
-
-  const isOpen = !detail.classList.contains("hidden");
-  detail.classList.toggle("hidden", isOpen);
-  card.setAttribute("aria-expanded", isOpen ? "false" : "true");
-}
-
-function initStatCardToggles() {
-  document.querySelectorAll(".stat-card-clickable").forEach(card => {
-    card.addEventListener("click", () => toggleStatDetail(card));
-    card.addEventListener("keydown", event => {
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        toggleStatDetail(card);
-      }
-    });
-  });
-}
-
 function updateStatCard(cardSelector, valueSelector, newValue, formatter, key) {
   const card = document.querySelector(cardSelector);
   const valueEl = document.querySelector(valueSelector);
@@ -1741,9 +1719,6 @@ function init() {
       saveTheme(next);
     });
   }
-
-  // Inicializa los toggles de las stat-cards
-  initStatCardToggles();
 
   // Carga inicial: espera a que inventoryAPI esté disponible
   let attempts = 0;
