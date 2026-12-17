@@ -2002,42 +2002,61 @@
       color: var(--success);
     }
 
-    /* Botones de filtro de estado de stock */
-    .report-stock-filter {
-      display: inline-flex;
+    /* Tarjetas desplegables de stock por estado */
+    .report-stock-card {
+      border-radius: 0.875rem;
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-surface-alt);
+      overflow: hidden;
+      transition: border-color 180ms ease, box-shadow 180ms ease;
+    }
+
+    .report-stock-card:hover {
+      border-color: var(--accent);
+    }
+
+    .report-stock-card.is-open {
+      border-color: var(--accent);
+      box-shadow: 0 4px 12px -2px rgb(79 70 229 / 0.15);
+    }
+
+    .report-stock-card-header {
+      display: flex;
       align-items: center;
-      gap: 0.375rem;
-      padding: 0.375rem 0.625rem;
-      border-radius: 0.625rem;
-      border: 1px solid var(--border-strong);
-      background-color: var(--bg-surface);
-      color: var(--text-secondary);
-      font-size: 0.75rem;
-      font-weight: 600;
-      transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease, transform 100ms ease;
+      gap: 0.625rem;
+      width: 100%;
+      padding: 0.75rem 1rem;
+      background-color: transparent;
+      border: none;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 150ms ease;
     }
 
-    .report-stock-filter:hover {
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
-    .report-stock-filter:active {
-      transform: scale(0.97);
-    }
-
-    .report-stock-filter.is-active {
-      border-color: var(--accent);
+    .report-stock-card-header:hover {
       background-color: var(--accent-soft);
-      color: var(--accent-soft-text);
     }
 
-    .report-stock-filter-count {
+    .report-stock-card-dot {
+      display: inline-block;
+      height: 0.75rem;
+      width: 0.75rem;
+      border-radius: 0.25rem;
+      flex-shrink: 0;
+    }
+
+    .report-stock-card-title {
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .report-stock-card-count {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-width: 1.25rem;
-      padding: 0.0625rem 0.375rem;
+      min-width: 1.5rem;
+      padding: 0.0625rem 0.5rem;
       border-radius: 999px;
       background-color: var(--border-subtle);
       color: var(--text-primary);
@@ -2045,36 +2064,113 @@
       font-weight: 700;
     }
 
-    .report-stock-filter.is-active .report-stock-filter-count {
-      background-color: var(--accent);
-      color: #fff;
+    .report-stock-card-chevron {
+      margin-left: auto;
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      transition: transform 200ms ease;
     }
 
-    html.dark .report-stock-filter {
+    .report-stock-card.is-open .report-stock-card-chevron {
+      transform: rotate(180deg);
+    }
+
+    .report-stock-card-body {
+      padding: 0 1rem 1rem;
+    }
+
+    .report-stock-card-desc {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    .report-stock-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.375rem;
+      max-height: 320px;
+      overflow-y: auto;
+      padding-right: 0.25rem;
+    }
+
+    .report-stock-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.5rem 0.75rem;
+      border-radius: 0.625rem;
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-surface);
+      cursor: pointer;
+      transition: border-color 150ms ease, background-color 150ms ease;
+    }
+
+    .report-stock-item:hover {
+      border-color: var(--accent);
+      background-color: var(--accent-soft);
+    }
+
+    .report-stock-item-main {
+      min-width: 0;
+    }
+
+    .report-stock-item-name {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .report-stock-item-meta {
+      font-size: 0.6875rem;
+      color: var(--text-muted);
+      margin-top: 0.125rem;
+    }
+
+    .report-stock-item-value {
+      flex-shrink: 0;
+    }
+
+    .report-stock-item-qty {
+      font-size: 0.8125rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .report-stock-empty {
+      padding: 1rem 0;
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* Modo oscuro */
+    html.dark .report-stock-card {
       background-color: var(--bg-elevated);
       border-color: var(--border-strong);
-      color: #cbd5e1;
     }
 
-    html.dark .report-stock-filter:hover {
-      border-color: #818cf8;
-      color: #c7d2fe;
-    }
-
-    html.dark .report-stock-filter.is-active {
+    html.dark .report-stock-card-header:hover {
       background-color: #312e81;
-      border-color: #6366f1;
-      color: #e0e7ff;
     }
 
-    html.dark .report-stock-filter-count {
+    html.dark .report-stock-card-count {
       background-color: #334155;
       color: #e2e8f0;
     }
 
-    html.dark .report-stock-filter.is-active .report-stock-filter-count {
-      background-color: #6366f1;
-      color: #fff;
+    html.dark .report-stock-item {
+      background-color: var(--bg-surface);
+      border-color: var(--border-strong);
+    }
+
+    html.dark .report-stock-item:hover {
+      background-color: #312e81;
+      border-color: #6366f1;
     }
 
     html.dark .report-hbar-status-out {

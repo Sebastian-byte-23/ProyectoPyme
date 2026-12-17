@@ -43,8 +43,8 @@
     return Array.isArray(window.__reportsProducts) ? window.__reportsProducts : [];
   }
 
-  // ---------- Estado del filtro de stock ----------
-  let stockFilter = null; // null | "out" | "low" | "ok"
+  // ---------- Estado de las tarjetas de stock abiertas ----------
+  const openStockCards = new Set(); // "out" | "low" | "ok"
 
   // ---------- Tooltip global ----------
   let tooltipEl = null;
@@ -231,56 +231,71 @@
     `;
   }
 
-  // ---------- Gráfico de barras verticales con colores por estado ----------
-  function stockBarChartSVG(data, { height = 260 } = {}) {
-    if (!data.length) {
-      return `<p class="py-8 text-center text-sm text-slate-500">Sin datos para mostrar.</p>`;
-    }
-    const barSlot = 44;
-    const padL = 40, padR = 16, padT = 24, padB = 90;
-    const width = Math.max(640, padL + padR + data.length * barSlot);
-    const chartW = width - padL - padR;
-    const chartH = height - padT - padB;
-    const max = Math.max(...data.map(d => d.value), 1);
-    const barW = barSlot * 0.6;
-    const gap = chartW / data.length;
+  // ---------- Tarjetas desplegables de stock por estado ----------
+  function renderStockCards(allProducts) {
+    const groups = [
+      {
+        key: "out",
+        label: "Sin stock",
+        color: "#ef4444",
+        description: "Productos agotados que debes reponer.",
+        items: allProducts.filter(p => p.value <= 0)
+      },
+      {
+        key: "low",
+        label: "Bajo mínimo",
+        color: "#f59e0b",
+        description: "Productos que están por debajo de su alerta de reposición.",
+        items: allProducts.filter(p => p.value > 0 && p.value <= p.minStock)
+      },
+      {
+        key: "ok",
+        label: "Sobre mínimo",
+        color: "#10b981",
+        description: "Productos con stock suficiente.",
+        items: allProducts.filter(p => p.value > p.minStock)
+      }
+    ];
 
-    const bars = data.map((d, i) => {
-      const h = Math.max(2, (d.value / max) * chartH);
-      const x = padL + i * gap + (gap - barW) / 2;
-      const y = padT + chartH - h;
-      const color = d.value <= 0
-        ? "#ef4444"
-        : d.value <= d.minStock
-          ? "#f59e0b"
-          : "#10b981";
-      const label = String(d.label || "");
-      const shortLabel = label.length > 12 ? label.slice(0, 11) + "…" : label;
+    return groups.map(group => {
+      const isOpen = openStockCards.has(group.key);
+      const count = group.items.length;
+
+      const body = isOpen
+        ? (count === 0
+            ? `<p class="report-stock-empty">No hay productos en este estado.</p>`
+            : `<div class="report-stock-list">
+                ${group.items.map(p => `
+                  <div class="report-stock-item" data-chart="lowstock"
+                       data-label="${esc(p.label)}" data-value="${p.value}">
+                    <div class="report-stock-item-main">
+                      <p class="report-stock-item-name">${esc(p.label)}</p>
+                      <p class="report-stock-item-meta">${esc(p.category)} · Mínimo ${fmtNum(p.minStock, 2)} ${p.unit}</p>
+                    </div>
+                    <div class="report-stock-item-value">
+                      <span class="report-stock-item-qty">${fmtNum(p.value, 2)} ${p.unit}</span>
+                    </div>
+                  </div>
+                `).join("")}
+              </div>`)
+        : "";
+
       return `
-        <g class="report-bar" data-chart="lowstock" data-label="${esc(d.label)}" data-value="${d.value}"
-           style="cursor:pointer">
-          <rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="4" fill="${color}" opacity="0.9"
-            class="report-bar-rect" style="transition: opacity 150ms ease;">
-          </rect>
-          <text x="${x + barW / 2}" y="${y - 6}" text-anchor="middle"
-            font-size="10" font-weight="700" class="report-axis-value" style="pointer-events:none">${fmtNum(d.value, 0)}</text>
-          <text x="${x + barW / 2}" y="${padT + chartH + 14}" text-anchor="middle"
-            font-size="9" font-weight="500" class="report-axis-label"
-            transform="rotate(-45 ${x + barW / 2} ${padT + chartH + 14})"
-            style="pointer-events:none">${esc(shortLabel)}</text>
-        </g>
+        <div class="report-stock-card ${isOpen ? "is-open" : ""}" data-stock-card="${group.key}">
+          <button type="button" class="report-stock-card-header" data-stock-toggle="${group.key}"
+                  aria-expanded="${isOpen ? "true" : "false"}">
+            <span class="report-stock-card-dot" style="background:${group.color}"></span>
+            <span class="report-stock-card-title">${group.label}</span>
+            <span class="report-stock-card-count">${count}</span>
+            <span class="report-stock-card-chevron" aria-hidden="true">▾</span>
+          </button>
+          <div class="report-stock-card-body">
+            <p class="report-stock-card-desc">${group.description}</p>
+            ${body}
+          </div>
+        </div>
       `;
     }).join("");
-
-    return `
-      <div class="overflow-x-auto">
-        <svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" class="max-w-none" role="img" aria-label="Gráfico de stock por producto">
-          <line x1="${padL}" y1="${padT + chartH}" x2="${width - padR}" y2="${padT + chartH}"
-            class="report-axis-line" stroke-width="1"/>
-          ${bars}
-        </svg>
-      </div>
-    `;
   }
 
   // ---------- Gráfico de barras horizontales ----------
@@ -490,32 +505,6 @@
     };
   }
 
-  // ---------- Render del gráfico de stock según el filtro activo ----------
-  function renderStockChartByFilter(allProducts) {
-    if (!stockFilter) {
-      return `<p class="py-10 text-center text-sm text-slate-500">
-        Selecciona un estado arriba para ver los productos correspondientes.
-      </p>`;
-    }
-
-    let filtered = [];
-    if (stockFilter === "out") {
-      filtered = allProducts.filter(p => p.value <= 0);
-    } else if (stockFilter === "low") {
-      filtered = allProducts.filter(p => p.value > 0 && p.value <= p.minStock);
-    } else if (stockFilter === "ok") {
-      filtered = allProducts.filter(p => p.value > p.minStock);
-    }
-
-    if (!filtered.length) {
-      return `<p class="py-10 text-center text-sm text-slate-500">
-        No hay productos en este estado.
-      </p>`;
-    }
-
-    return stockBarChartSVG(filtered);
-  }
-
   // ---------- Render principal ----------
   function renderReports() {
     const container = document.getElementById("reports-content");
@@ -584,33 +573,13 @@
       <section class="report-card p-5">
         <h3 class="report-card-title">Stock de todos los productos</h3>
         <p class="report-card-subtitle">
-          Haz clic en un estado para ver solo esos productos.
+          Haz clic en cada estado para ver los productos correspondientes.
           ${data.lowestStockProducts.some(p => p.value <= 0)
             ? `<strong class="text-red-600">Hay productos sin stock.</strong>`
             : ""}
         </p>
-        <div class="mt-4 flex flex-wrap items-center gap-2 text-xs">
-          <button type="button" class="report-stock-filter ${stockFilter === "out" ? "is-active" : ""}"
-                  data-stock-filter="out">
-            <span class="inline-block h-3 w-3 rounded-sm" style="background:#ef4444"></span>
-            <span>Sin stock</span>
-            <span class="report-stock-filter-count">${data.lowestStockProducts.filter(p => p.value <= 0).length}</span>
-          </button>
-          <button type="button" class="report-stock-filter ${stockFilter === "low" ? "is-active" : ""}"
-                  data-stock-filter="low">
-            <span class="inline-block h-3 w-3 rounded-sm" style="background:#f59e0b"></span>
-            <span>Bajo mínimo</span>
-            <span class="report-stock-filter-count">${data.lowestStockProducts.filter(p => p.value > 0 && p.value <= p.minStock).length}</span>
-          </button>
-          <button type="button" class="report-stock-filter ${stockFilter === "ok" ? "is-active" : ""}"
-                  data-stock-filter="ok">
-            <span class="inline-block h-3 w-3 rounded-sm" style="background:#10b981"></span>
-            <span>Sobre mínimo</span>
-            <span class="report-stock-filter-count">${data.lowestStockProducts.filter(p => p.value > p.minStock).length}</span>
-          </button>
-        </div>
-        <div class="mt-4">
-          ${renderStockChartByFilter(data.lowestStockProducts)}
+        <div class="mt-4 flex flex-col gap-3">
+          ${renderStockCards(data.lowestStockProducts)}
         </div>
       </section>
 
@@ -754,11 +723,15 @@
 
     // Click: muestra panel de detalle debajo del gráfico
     container.addEventListener("click", event => {
-      // Filtro de estado de stock
-      const filterBtn = event.target.closest("[data-stock-filter]");
-      if (filterBtn) {
-        const next = filterBtn.dataset.stockFilter;
-        stockFilter = stockFilter === next ? null : next;
+      // Toggle de tarjeta de stock
+      const toggleBtn = event.target.closest("[data-stock-toggle]");
+      if (toggleBtn) {
+        const key = toggleBtn.dataset.stockToggle;
+        if (openStockCards.has(key)) {
+          openStockCards.delete(key);
+        } else {
+          openStockCards.add(key);
+        }
         renderReports();
         return;
       }
