@@ -229,20 +229,43 @@
   }
 
   // ---------- Gráfico de barras horizontales ----------
-  function hBarChartSVG(data, { color = "#8b5cf6", chartKey = "top", valueFormatter = fmtMoney } = {}) {
+  function hBarChartSVG(data, {
+    color = "#8b5cf6",
+    chartKey = "top",
+    valueFormatter = fmtMoney,
+    showRanking = false,
+    showPercent = false,
+    total = 0,
+    subtitleFn = null
+  } = {}) {
     if (!data.length) {
       return `<p class="py-8 text-center text-sm text-slate-500">Sin datos para mostrar.</p>`;
     }
     const max = Math.max(...data.map(d => d.value), 1);
-    return data.map(d => {
+    return data.map((d, i) => {
       const pct = (d.value / max) * 100;
+      const sharePct = total > 0 ? (d.value / total) * 100 : 0;
+      const rank = showRanking
+        ? `<span class="report-hbar-rank">#${i + 1}</span>`
+        : "";
+      const percentBadge = showPercent && total > 0
+        ? `<span class="report-hbar-percent">${sharePct.toFixed(1)}%</span>`
+        : "";
+      const subtitle = subtitleFn ? subtitleFn(d) : "";
       return `
         <div class="report-hbar mb-2 cursor-pointer rounded-lg p-2 transition"
              data-chart="${chartKey}" data-label="${esc(d.label)}" data-value="${d.value}">
           <div class="mb-1.5 flex items-center justify-between gap-2 text-xs">
-            <span class="report-hbar-label truncate font-semibold">${esc(d.label)}</span>
-            <span class="report-hbar-value ml-2 shrink-0 font-bold">${valueFormatter(d)}</span>
+            <span class="report-hbar-label flex min-w-0 items-center gap-1.5 font-semibold">
+              ${rank}
+              <span class="truncate">${esc(d.label)}</span>
+            </span>
+            <span class="report-hbar-value ml-2 flex shrink-0 items-center gap-1.5 font-bold">
+              ${percentBadge}
+              <span>${valueFormatter(d)}</span>
+            </span>
           </div>
+          ${subtitle ? `<p class="report-hbar-sub mb-1.5 text-[11px]">${subtitle}</p>` : ""}
           <div class="report-hbar-track h-2.5 w-full overflow-hidden rounded-full">
             <div class="h-full rounded-full report-hbar-fill" style="width:${pct}%;background:${color};transition: width 300ms ease, filter 150ms ease;"></div>
           </div>
@@ -318,14 +341,20 @@
     }
 
     // Top 5 productos por valor en stock
-    const topProducts = products
+    const allByStockValue = products
       .map(p => ({
         label: p.name,
-        value: (Number(p.stock) || 0) * (Number(p.cost_price) || 0)
+        value: (Number(p.stock) || 0) * (Number(p.cost_price) || 0),
+        stock: Number(p.stock) || 0,
+        unit: p.unit === "kg" ? "kg" : "un.",
+        cost: Number(p.cost_price) || 0,
+        sale: Number(p.sale_price) || 0
       }))
       .filter(p => p.value > 0)
-      .sort((a, b) => b.value - a.value)
-      .slice(0, 5);
+      .sort((a, b) => b.value - a.value);
+
+    const topProducts = allByStockValue.slice(0, 5);
+    const topProductsTotal = allByStockValue.reduce((s, p) => s + p.value, 0);
 
     // Top 5 productos más vendidos del mes actual (por cantidad)
     const now = new Date();
@@ -387,6 +416,7 @@
       stockSegments,
       days,
       topProducts,
+      topProductsTotal,
       topSoldThisMonth,
       monthLabel,
       clientsWithDebt
@@ -447,9 +477,21 @@
       <section class="grid gap-4 lg:grid-cols-2">
         <article class="report-card p-5">
           <h3 class="report-card-title">Top 5 productos por valor en stock</h3>
-          <p class="report-card-subtitle">Productos con mayor capital inmovilizado.</p>
+          <p class="report-card-subtitle">
+            Productos con más dinero invertido en bodega (stock × costo unitario).
+            ${data.topProductsTotal > 0
+              ? `El total del inventario a costo es <strong>${fmtMoney(data.topProductsTotal)}</strong>.`
+              : ""}
+          </p>
           <div class="mt-4">
-            ${hBarChartSVG(data.topProducts)}
+            ${hBarChartSVG(data.topProducts, {
+              color: "#8b5cf6",
+              chartKey: "top",
+              showRanking: true,
+              showPercent: true,
+              total: data.topProductsTotal,
+              subtitleFn: d => `${fmtNum(d.stock, 2)} ${d.unit} × ${fmtMoney(d.cost)} c/u`
+            })}
           </div>
         </article>
 
@@ -511,7 +553,11 @@
       } else if (chart === "sales") {
         html = `<strong>${esc(label)}</strong><br>${fmtMoney(value)}`;
       } else if (chart === "top") {
-        html = `<strong>${esc(label)}</strong><br>${fmtMoney(value)} en stock`;
+        const item = computeReportData().topProducts.find(p => p.label === label);
+        const share = item && computeReportData().topProductsTotal > 0
+          ? ((item.value / computeReportData().topProductsTotal) * 100).toFixed(1)
+          : "0.0";
+        html = `<strong>${esc(label)}</strong><br>${fmtMoney(value)} en stock (${share}% del total)`;
       } else if (chart === "topsold") {
         const item = computeReportData().topSoldThisMonth.find(p => p.label === label);
         const unit = item?.unit === "kg" ? "kg" : "un.";
@@ -617,6 +663,10 @@
         ];
       } else if (chart === "top") {
         const product = getProducts().find(p => p.name === label);
+        const item = data.topProducts.find(p => p.label === label);
+        const share = item && data.topProductsTotal > 0
+          ? ((item.value / data.topProductsTotal) * 100).toFixed(1)
+          : "0.0";
         title = `Producto: ${label}`;
         if (product) {
           rows = [
@@ -624,7 +674,8 @@
             { label: "Costo unitario", value: fmtMoney(product.cost_price) },
             { label: "Precio venta", value: fmtMoney(product.sale_price) },
             { label: "Valor en stock (costo)", value: fmtMoney((Number(product.stock) || 0) * (Number(product.cost_price) || 0)) },
-            { label: "Valor en stock (venta)", value: fmtMoney((Number(product.stock) || 0) * (Number(product.sale_price) || 0)) }
+            { label: "Valor en stock (venta)", value: fmtMoney((Number(product.stock) || 0) * (Number(product.sale_price) || 0)) },
+            { label: "Participación del inventario", value: `${share}%` }
           ];
         }
       } else if (chart === "topsold") {
