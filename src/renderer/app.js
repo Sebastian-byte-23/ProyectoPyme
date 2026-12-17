@@ -5,6 +5,8 @@ let products = [];
 let editingProductId = null;
 let currentPage = 1;
 const PAGE_SIZE = 50;
+let sortKey = "id";
+let sortDir = "desc";
 
 const CATEGORIES_KEY = "inventory.categories";
 const DEFAULT_CATEGORIES = ["General", "Abarrotes", "Bebidas", "Lácteos", "Limpieza"];
@@ -324,7 +326,43 @@ function renderProducts() {
         .toLocaleLowerCase("es-CL");
       return haystack.includes(query);
     })
-    .sort((a, b) => Number(b.id) - Number(a.id));
+    .sort((a, b) => {
+      const dir = sortDir === "asc" ? 1 : -1;
+
+      if (sortKey === "status") {
+        const aLow = Number(a.stock) <= Number(a.min_stock) ? 1 : 0;
+        const bLow = Number(b.stock) <= Number(b.min_stock) ? 1 : 0;
+        if (aLow !== bLow) return (aLow - bLow) * dir;
+        return (Number(a.id) - Number(b.id)) * dir;
+      }
+
+      if (sortKey === "sale_price" || sortKey === "stock") {
+        return (Number(a[sortKey]) - Number(b[sortKey])) * dir;
+      }
+
+      if (sortKey === "id") {
+        return (Number(a.id) - Number(b.id)) * dir;
+      }
+
+      const av = String(a[sortKey] ?? "").toLocaleLowerCase("es-CL");
+      const bv = String(b[sortKey] ?? "").toLocaleLowerCase("es-CL");
+      return av.localeCompare(bv, "es-CL") * dir;
+    });
+
+  // Actualizar indicadores de orden en el encabezado
+  document.querySelectorAll(".sort-btn").forEach(btn => {
+    const indicator = btn.querySelector(".sort-indicator");
+    if (!indicator) return;
+    if (btn.dataset.sort === sortKey) {
+      indicator.textContent = sortDir === "asc" ? "▲" : "▼";
+      indicator.classList.remove("opacity-60");
+      indicator.classList.add("opacity-100");
+    } else {
+      indicator.textContent = "";
+      indicator.classList.remove("opacity-100");
+      indicator.classList.add("opacity-60");
+    }
+  });
 
   const total = filtered.length;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -684,6 +722,21 @@ function init() {
       currentPage = 1;
       renderProducts();
     }, 200);
+  });
+
+  // Ordenar por columna al hacer clic en el encabezado
+  document.querySelectorAll(".sort-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const key = btn.dataset.sort;
+      if (sortKey === key) {
+        sortDir = sortDir === "asc" ? "desc" : "asc";
+      } else {
+        sortKey = key;
+        sortDir = "asc";
+      }
+      currentPage = 1;
+      renderProducts();
+    });
   });
 
   // Paginación

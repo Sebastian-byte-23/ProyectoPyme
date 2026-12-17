@@ -134,12 +134,36 @@
             <table class="w-full min-w-[720px] text-left text-sm">
               <thead class="sticky top-0 z-10 bg-slate-800 text-xs uppercase tracking-wide text-slate-100 shadow-sm">
                 <tr>
-                  <th class="px-5 py-3 font-semibold">Producto</th>
-                  <th class="px-5 py-3 font-semibold">Código</th>
-                  <th class="px-5 py-3 font-semibold">Categoría</th>
-                  <th class="px-5 py-3 font-semibold">Precio venta</th>
-                  <th class="px-5 py-3 font-semibold">Existencias</th>
-                  <th class="px-5 py-3 font-semibold">Estado</th>
+                  <th class="px-5 py-3 font-semibold">
+                    <button type="button" data-sort="name" class="sort-btn inline-flex items-center gap-1 uppercase tracking-wide">
+                      Producto <span class="sort-indicator text-[10px] opacity-60"></span>
+                    </button>
+                  </th>
+                  <th class="px-5 py-3 font-semibold">
+                    <button type="button" data-sort="barcode" class="sort-btn inline-flex items-center gap-1 uppercase tracking-wide">
+                      Código <span class="sort-indicator text-[10px] opacity-60"></span>
+                    </button>
+                  </th>
+                  <th class="px-5 py-3 font-semibold">
+                    <button type="button" data-sort="category" class="sort-btn inline-flex items-center gap-1 uppercase tracking-wide">
+                      Categoría <span class="sort-indicator text-[10px] opacity-60"></span>
+                    </button>
+                  </th>
+                  <th class="px-5 py-3 font-semibold">
+                    <button type="button" data-sort="sale_price" class="sort-btn inline-flex items-center gap-1 uppercase tracking-wide">
+                      Precio venta <span class="sort-indicator text-[10px] opacity-60"></span>
+                    </button>
+                  </th>
+                  <th class="px-5 py-3 font-semibold">
+                    <button type="button" data-sort="stock" class="sort-btn inline-flex items-center gap-1 uppercase tracking-wide">
+                      Existencias <span class="sort-indicator text-[10px] opacity-60"></span>
+                    </button>
+                  </th>
+                  <th class="px-5 py-3 font-semibold">
+                    <button type="button" data-sort="status" class="sort-btn inline-flex items-center gap-1 uppercase tracking-wide">
+                      Estado <span class="sort-indicator text-[10px] opacity-60"></span>
+                    </button>
+                  </th>
                   <th class="px-5 py-3 font-semibold">Acciones</th>
                 </tr>
               </thead>
