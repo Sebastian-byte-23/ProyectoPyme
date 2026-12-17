@@ -743,11 +743,8 @@ function confirmDialog(message, { title = "Confirmar acción", acceptText = "Eli
     const acceptBtn = $("#confirm-accept");
     const cancelBtn = $("#confirm-cancel");
 
-    console.log("[confirmDialog] modal:", !!modal, "acceptBtn:", !!acceptBtn, "cancelBtn:", !!cancelBtn);
-
     if (!modal || !acceptBtn || !cancelBtn) {
       // Fallback al confirm nativo si falta el modal
-      console.warn("[confirmDialog] Faltan elementos del modal, usando window.confirm");
       resolve(window.confirm(message));
       return;
     }
@@ -756,10 +753,14 @@ function confirmDialog(message, { title = "Confirmar acción", acceptText = "Eli
     if (msgEl) msgEl.textContent = message;
     acceptBtn.textContent = acceptText;
 
+    let resolved = false;
+
     const cleanup = (result) => {
-      console.log("[confirmDialog] cleanup con resultado:", result);
+      if (resolved) return;
+      resolved = true;
       modal.classList.add("hidden");
       modal.classList.remove("flex");
+      modal.style.display = "";
       acceptBtn.removeEventListener("click", onAccept);
       cancelBtn.removeEventListener("click", onCancel);
       modal.removeEventListener("click", onBackdrop);
@@ -767,14 +768,8 @@ function confirmDialog(message, { title = "Confirmar acción", acceptText = "Eli
       resolve(result);
     };
 
-    const onAccept = () => {
-      console.log("[confirmDialog] onAccept disparado");
-      cleanup(true);
-    };
-    const onCancel = () => {
-      console.log("[confirmDialog] onCancel disparado");
-      cleanup(false);
-    };
+    const onAccept = () => cleanup(true);
+    const onCancel = () => cleanup(false);
     const onBackdrop = (e) => { if (e.target === modal) cleanup(false); };
     const onKey = (e) => { if (e.key === "Escape") cleanup(false); };
 
@@ -783,9 +778,11 @@ function confirmDialog(message, { title = "Confirmar acción", acceptText = "Eli
     modal.addEventListener("click", onBackdrop);
     document.addEventListener("keydown", onKey);
 
+    // Fuerza la visibilidad del modal (por si el CSS de Tailwind no aplica flex)
     modal.classList.remove("hidden");
     modal.classList.add("flex");
-    console.log("[confirmDialog] Modal mostrado. Clases:", modal.className);
+    modal.style.display = "flex";
+
     acceptBtn.focus();
   });
 }
@@ -1321,24 +1318,20 @@ function init() {
 
   // Borrar todos los movimientos
   bind("#delete-all-movements", "click", async event => {
-    console.log("[movements] Click en borrar todos");
+    const button = event.currentTarget;
+    if (button.disabled) return;
+
     const all = loadMovements();
-    console.log("[movements] Movimientos actuales:", all.length);
     if (!all.length) {
       toast("No hay movimientos para borrar.");
       return;
     }
 
-    console.log("[movements] Abriendo confirmDialog...");
     const confirmed = await confirmDialog(
       `¿Estás seguro de eliminar TODOS los movimientos (${all.length})? Esta acción no se puede deshacer.`,
       { title: "Borrar todos los movimientos", acceptText: "Borrar todos" }
     );
-    console.log("[movements] confirmDialog resolvió con:", confirmed);
     if (!confirmed) return;
-
-    const button = event.currentTarget;
-    if (button.disabled) return;
 
     button.disabled = true;
     button.classList.add("opacity-60", "cursor-not-allowed");
