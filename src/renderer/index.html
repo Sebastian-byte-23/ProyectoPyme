@@ -183,35 +183,108 @@
 
   <div id="product-modal"
     class="fixed inset-0 z-20 hidden items-center justify-center bg-slate-950/40 p-4 backdrop-blur-sm">
-    <div class="w-full max-w-xl rounded-2xl bg-white p-6 shadow-2xl">
-      <div class="mb-5 flex items-start justify-between">
+    <div class="w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-2xl">
+      <div class="flex items-start justify-between border-b border-slate-100 px-6 py-5">
         <div>
-          <h3 class="text-lg font-semibold">Agregar producto</h3>
+          <h3 id="product-modal-title" class="text-lg font-semibold text-slate-900">Agregar producto</h3>
           <p class="mt-1 text-sm text-slate-500">Completa los datos para incorporarlo al inventario.</p>
-        </div><button id="close-product-modal"
-          class="rounded-lg px-2 py-1 text-xl text-slate-400 hover:bg-slate-100">×</button>
+        </div>
+        <button id="close-product-modal" type="button"
+          class="rounded-lg px-2 py-1 text-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-600">×</button>
       </div>
-      <form id="product-form" class="grid gap-4 sm:grid-cols-2">
-        <label class="field sm:col-span-2">Nombre del producto<input name="name" required maxlength="120"
-            placeholder="Ej. Arroz grado 1" /></label>
-        <label class="field">Código de barras<input name="barcode" placeholder="Escanea o escribe" /></label>
-        <label class="field">Categoría<input name="category" placeholder="Ej. Abarrotes" value="General" /></label>
-        <label class="field">Tipo de venta<select name="unit">
-            <option value="unidad">Por unidad</option>
-            <option value="kg">Por kilo</option>
-          </select></label>
-        <label class="field">Precio de costo ($)<input name="cost_price" type="number" min="0" step="1" value="0"
-            required /></label>
-        <label class="field">Precio de venta ($)<input name="sale_price" type="number" min="0" step="1" value="0"
-            required /></label>
-        <label class="field">Stock inicial<input name="stock" type="number" min="0" step="0.001" value="0"
-            required /></label>
-        <label class="field">Stock mínimo<input name="min_stock" type="number" min="0" step="0.001" value="0"
-            required /></label>
-        <div class="mt-2 flex justify-end gap-2 sm:col-span-2"><button type="button" id="cancel-product"
-            class="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium hover:bg-slate-50">Cancelar</button><button
-            class="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
-            type="submit">Guardar producto</button></div>
+
+      <form id="product-form" class="max-h-[75vh] space-y-6 overflow-y-auto px-6 py-5">
+
+        <!-- Información básica -->
+        <div>
+          <p class="mb-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Información básica</p>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <label class="field sm:col-span-2">
+              Nombre del producto
+              <input name="name" required maxlength="120" placeholder="Ej. Arroz grado 1" />
+            </label>
+
+            <label class="field">
+              Código de barras
+              <input name="barcode" placeholder="Escanea o escribe" />
+            </label>
+
+            <label class="field">
+              Tipo de venta
+              <select name="unit">
+                <option value="unidad">Por unidad</option>
+                <option value="kg">Por kilo</option>
+              </select>
+            </label>
+
+            <div class="field sm:col-span-2">
+              Categoría
+              <div class="flex gap-2">
+                <select name="category" id="product-category" class="flex-1" required>
+                  <option value="">Selecciona una categoría</option>
+                </select>
+                <button type="button" id="toggle-new-category"
+                  class="shrink-0 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm font-medium text-indigo-700 transition hover:bg-indigo-100">
+                  + Nueva
+                </button>
+              </div>
+              <div id="new-category-wrapper" class="mt-2 hidden gap-2">
+                <input id="new-category-input" type="text" maxlength="60"
+                  placeholder="Nombre de la nueva categoría"
+                  class="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100" />
+                <button type="button" id="save-new-category"
+                  class="shrink-0 rounded-xl bg-indigo-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700">
+                  Guardar
+                </button>
+                <button type="button" id="cancel-new-category"
+                  class="shrink-0 rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50">
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Precios -->
+        <div>
+          <p class="mb-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Precios</p>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <label class="field">
+              Precio de costo ($)
+              <input name="cost_price" type="number" min="0" step="1" inputmode="numeric" value="0" required />
+            </label>
+            <label class="field">
+              Precio de venta ($)
+              <input name="sale_price" type="number" min="0" step="1" inputmode="numeric" value="0" required />
+            </label>
+          </div>
+        </div>
+
+        <!-- Stock -->
+        <div>
+          <p class="mb-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Stock</p>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <label class="field">
+              Stock inicial
+              <input name="stock" type="number" min="0" step="1" inputmode="numeric" value="0" required />
+            </label>
+            <label class="field">
+              Stock mínimo
+              <input name="min_stock" type="number" min="0" step="1" inputmode="numeric" value="0" required />
+            </label>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 border-t border-slate-100 pt-4">
+          <button type="button" id="cancel-product"
+            class="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50">
+            Cancelar
+          </button>
+          <button type="submit"
+            class="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700">
+            Guardar producto
+          </button>
+        </div>
       </form>
     </div>
   </div>

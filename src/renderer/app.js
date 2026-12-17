@@ -4,6 +4,44 @@ const $ = (selector) => document.querySelector(selector);
 let products = [];
 let editingProductId = null;
 
+const CATEGORIES_KEY = "inventory.categories";
+const DEFAULT_CATEGORIES = ["General", "Abarrotes", "Bebidas", "Lácteos", "Limpieza"];
+
+function loadCategories() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(CATEGORIES_KEY) || "[]");
+    if (Array.isArray(stored) && stored.length) return stored;
+  } catch (error) {
+    console.warn("[loadCategories] No se pudo leer localStorage:", error);
+  }
+  return [...DEFAULT_CATEGORIES];
+}
+
+function saveCategories(categories) {
+  try {
+    localStorage.setItem(CATEGORIES_KEY, JSON.stringify(categories));
+  } catch (error) {
+    console.warn("[saveCategories] No se pudo guardar en localStorage:", error);
+  }
+}
+
+function renderCategoryOptions(selected = "") {
+  const select = $("#product-category");
+  if (!select) return;
+
+  const categories = loadCategories();
+  const current = selected || select.value;
+
+  select.innerHTML = `
+    <option value="">Selecciona una categoría</option>
+    ${categories.map(cat => `
+      <option value="${escapeHtml(cat)}" ${cat === current ? "selected" : ""}>
+        ${escapeHtml(cat)}
+      </option>
+    `).join("")}
+  `;
+}
+
 const money = (value) =>
   new Intl.NumberFormat("es-CL", {
     style: "currency",
@@ -51,9 +89,10 @@ function openModal(product = null) {
       : "Agregar producto";
   }
 
-  if (form.elements.category) {
-    form.elements.category.value = "General";
-  }
+  renderCategoryOptions(product ? product.category : "");
+
+  const newCategoryWrapper = $("#new-category-wrapper");
+  if (newCategoryWrapper) newCategoryWrapper.classList.add("hidden");
 
   if (product) {
     for (const field of [
@@ -333,6 +372,62 @@ function init() {
   // Buscar productos
   bind("#search-products", "input", renderProducts);
 
+  // Categorías: mostrar/ocultar input de nueva categoría
+  bind("#toggle-new-category", "click", () => {
+    const wrapper = $("#new-category-wrapper");
+    const input = $("#new-category-input");
+    if (!wrapper || !input) return;
+
+    wrapper.classList.toggle("hidden");
+    wrapper.classList.toggle("flex");
+
+    if (!wrapper.classList.contains("hidden")) {
+      input.value = "";
+      input.focus();
+    }
+  });
+
+  bind("#cancel-new-category", "click", () => {
+    const wrapper = $("#new-category-wrapper");
+    if (!wrapper) return;
+    wrapper.classList.add("hidden");
+    wrapper.classList.remove("flex");
+  });
+
+  bind("#save-new-category", "click", () => {
+    const input = $("#new-category-input");
+    const select = $("#product-category");
+    const wrapper = $("#new-category-wrapper");
+
+    if (!input || !select || !wrapper) return;
+
+    const name = input.value.trim();
+
+    if (!name) {
+      toast("Escribe un nombre para la categoría.");
+      input.focus();
+      return;
+    }
+
+    const categories = loadCategories();
+
+    if (categories.some(cat => cat.toLowerCase() === name.toLowerCase())) {
+      toast("Esa categoría ya existe.");
+      input.focus();
+      return;
+    }
+
+    categories.push(name);
+    saveCategories(categories);
+    renderCategoryOptions(name);
+
+    wrapper.classList.add("hidden");
+    wrapper.classList.remove("flex");
+    input.value = "";
+
+    toast(`Categoría "${name}" creada.`);
+  });
+
   // Editar y eliminar productos
   bind("#products-table", "click", async event => {
     const button = event.target.closest("button[data-action]");
@@ -376,7 +471,7 @@ function init() {
     for (const field of [
       "cost_price", "sale_price", "stock", "min_stock"
     ]) {
-      product[field] = Number(product[field]);
+      product[field] = Math.trunc(Number(product[field]) || 0);
     }
 
     try {
