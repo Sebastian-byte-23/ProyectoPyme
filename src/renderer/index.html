@@ -6,6 +6,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sistema_Inventario</title>
   <link rel="stylesheet" href="./styles.css" />
+  <script>
+    // Aplica el tema antes del primer render para evitar "flash" blanco
+    (function () {
+      try {
+        var stored = localStorage.getItem("inventory.theme");
+        var prefersDark = window.matchMedia &&
+          window.matchMedia("(prefers-color-scheme: dark)").matches;
+        var theme = stored || (prefersDark ? "dark" : "light");
+        if (theme === "dark") {
+          document.documentElement.classList.add("dark");
+        }
+      } catch (_) { /* noop */ }
+    })();
+  </script>
   <style>
     /* ============================================================
        Sidebar (menú lateral) — estilos personalizados
@@ -466,6 +480,240 @@
       width: 0.875rem !important;
     }
 
+    /* ============================================================
+       Modo oscuro — variables y overrides
+       ============================================================ */
+    :root {
+      --bg-app: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-surface-alt: #f8fafc;
+      --bg-elevated: #ffffff;
+      --border-subtle: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --text-faint: #94a3b8;
+      --accent: #4f46e5;
+      --accent-hover: #4338ca;
+      --accent-soft: #eef2ff;
+      --accent-soft-text: #4338ca;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --success: #059669;
+      --success-soft: #ecfdf5;
+      --warning: #d97706;
+      --warning-soft: #fffbeb;
+      --table-head-bg: #1e293b;
+      --table-head-text: #f1f5f9;
+      --row-odd: #ffffff;
+      --row-even: #f8fafc;
+      --row-hover: #eef2ff;
+      --shadow-color: 0 0 0;
+    }
+
+    html.dark {
+      --bg-app: #0b1120;
+      --bg-surface: #111827;
+      --bg-surface-alt: #0f172a;
+      --bg-elevated: #1e293b;
+      --border-subtle: #1e293b;
+      --border-strong: #334155;
+      --text-primary: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --text-faint: #64748b;
+      --accent: #6366f1;
+      --accent-hover: #818cf8;
+      --accent-soft: #1e1b4b;
+      --accent-soft-text: #a5b4fc;
+      --danger: #f87171;
+      --danger-soft: #3f1d1d;
+      --success: #34d399;
+      --success-soft: #064e3b;
+      --warning: #fbbf24;
+      --warning-soft: #422006;
+      --table-head-bg: #0f172a;
+      --table-head-text: #cbd5e1;
+      --row-odd: #111827;
+      --row-even: #0f172a;
+      --row-hover: #1e1b4b;
+      --shadow-color: 0 0 0;
+    }
+
+    /* Aplicación de variables a los elementos base */
+    body {
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      transition: background-color 220ms ease, color 220ms ease;
+    }
+
+    /* Header */
+    header {
+      background-color: var(--bg-surface) !important;
+      border-color: var(--border-subtle) !important;
+    }
+
+    /* Cards y superficies */
+    .stat-card {
+      background-color: var(--bg-surface);
+      border-color: var(--border-subtle);
+    }
+
+    .stat-card:hover {
+      border-color: var(--accent);
+    }
+
+    /* Sección de inventario */
+    #inventario {
+      background-color: var(--bg-surface) !important;
+      border-color: var(--border-subtle) !important;
+    }
+
+    #inventario > div:first-child {
+      background-color: var(--bg-surface-alt) !important;
+      border-color: var(--border-subtle) !important;
+    }
+
+    #inventario > div:nth-child(2) {
+      border-color: var(--border-subtle) !important;
+    }
+
+    /* Tabla */
+    #products-table {
+      background-color: var(--bg-surface) !important;
+    }
+
+    #products-table tr {
+      background-color: var(--row-odd) !important;
+    }
+
+    #products-table tr:nth-child(even) {
+      background-color: var(--row-even) !important;
+    }
+
+    #products-table tr:hover {
+      background-color: var(--row-hover) !important;
+    }
+
+    #products-table td {
+      color: var(--text-secondary);
+    }
+
+    #products-table td p.font-semibold,
+    #products-table td.font-semibold {
+      color: var(--text-primary);
+    }
+
+    thead {
+      background-color: var(--table-head-bg) !important;
+      color: var(--table-head-text) !important;
+    }
+
+    /* Inputs y selects */
+    input, select, textarea {
+      background-color: var(--bg-surface) !important;
+      color: var(--text-primary) !important;
+      border-color: var(--border-strong) !important;
+    }
+
+    input::placeholder, textarea::placeholder {
+      color: var(--text-faint) !important;
+    }
+
+    /* Search box */
+    .search-input {
+      background-color: var(--bg-surface-alt) !important;
+      border-color: var(--border-strong) !important;
+      color: var(--text-primary) !important;
+    }
+
+    .search-input:hover {
+      background-color: var(--bg-surface) !important;
+      border-color: var(--accent) !important;
+    }
+
+    .search-input:focus {
+      background-color: var(--bg-surface) !important;
+      border-color: var(--accent) !important;
+    }
+
+    /* Modales */
+    #product-modal > div,
+    #confirm-modal > div {
+      background-color: var(--bg-surface) !important;
+    }
+
+    #product-modal > div > div:first-child {
+      background: linear-gradient(to right, var(--accent-soft), var(--bg-surface)) !important;
+      border-color: var(--border-subtle) !important;
+    }
+
+    #product-form > div:last-child {
+      background-color: var(--bg-surface-alt) !important;
+      border-color: var(--border-subtle) !important;
+    }
+
+    /* Textos con colores hardcodeados */
+    .text-slate-900 { color: var(--text-primary) !important; }
+    .text-slate-800 { color: var(--text-primary) !important; }
+    .text-slate-700 { color: var(--text-secondary) !important; }
+    .text-slate-600 { color: var(--text-secondary) !important; }
+    .text-slate-500 { color: var(--text-muted) !important; }
+    .text-slate-400 { color: var(--text-faint) !important; }
+
+    /* Fondos con colores hardcodeados */
+    .bg-white { background-color: var(--bg-surface) !important; }
+    .bg-slate-50 { background-color: var(--bg-surface-alt) !important; }
+    .bg-slate-100 { background-color: var(--bg-elevated) !important; }
+
+    /* Bordes */
+    .border-slate-100 { border-color: var(--border-subtle) !important; }
+    .border-slate-200 { border-color: var(--border-subtle) !important; }
+    .border-slate-300 { border-color: var(--border-strong) !important; }
+
+    /* Botones primarios */
+    .bg-indigo-600 { background-color: var(--accent) !important; }
+    .hover\:bg-indigo-700:hover { background-color: var(--accent-hover) !important; }
+
+    /* Badges de estado */
+    .bg-emerald-100 { background-color: var(--success-soft) !important; }
+    .text-emerald-800 { color: var(--success) !important; }
+    .bg-amber-100 { background-color: var(--warning-soft) !important; }
+    .text-amber-800 { color: var(--warning) !important; }
+
+    /* Botón toggle de tema */
+    .theme-toggle {
+      display: flex;
+      height: 2.25rem;
+      width: 2.25rem;
+      flex-shrink: 0;
+      align-items: center;
+      justify-content: center;
+      border-radius: 0.5rem;
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-surface);
+      color: var(--text-secondary);
+      transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+    }
+
+    .theme-toggle:hover {
+      background-color: var(--bg-surface-alt);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .theme-toggle svg {
+      height: 1.125rem !important;
+      width: 1.125rem !important;
+    }
+
+    .theme-toggle .icon-sun { display: none; }
+    .theme-toggle .icon-moon { display: block; }
+
+    html.dark .theme-toggle .icon-sun { display: block; }
+    html.dark .theme-toggle .icon-moon { display: none; }
+
     /* Respeto por preferencias de movimiento reducido */
     @media (prefers-reduced-motion: reduce) {
       .stat-card,
@@ -591,6 +839,15 @@
           <span
             class="hidden rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 sm:inline-flex">●
             Funcionando localmente</span>
+          <button id="theme-toggle" type="button" class="theme-toggle" aria-label="Cambiar tema" title="Cambiar tema">
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+          </button>
           <div
             class="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-100 text-sm font-semibold text-indigo-700">
             AD</div>

@@ -1163,6 +1163,48 @@ function init() {
     }
   }
 
+  // ============================================================
+  // Modo oscuro: toggle + persistencia
+  // ============================================================
+  const THEME_KEY = "inventory.theme";
+  const themeToggle = $("#theme-toggle");
+
+  function applyTheme(theme) {
+    const isDark = theme === "dark";
+    document.documentElement.classList.toggle("dark", isDark);
+    if (themeToggle) {
+      themeToggle.setAttribute(
+        "aria-label",
+        isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"
+      );
+      themeToggle.setAttribute(
+        "title",
+        isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"
+      );
+    }
+  }
+
+  function getCurrentTheme() {
+    return document.documentElement.classList.contains("dark") ? "dark" : "light";
+  }
+
+  function saveTheme(theme) {
+    try {
+      localStorage.setItem(THEME_KEY, theme);
+    } catch (_) { /* noop */ }
+  }
+
+  // Sincroniza el estado del botón con el tema actual (aplicado por el script inline)
+  applyTheme(getCurrentTheme());
+
+  if (themeToggle) {
+    themeToggle.addEventListener("click", () => {
+      const next = getCurrentTheme() === "dark" ? "light" : "dark";
+      applyTheme(next);
+      saveTheme(next);
+    });
+  }
+
   // Carga inicial: espera a que inventoryAPI esté disponible
   let attempts = 0;
   const tryRefresh = () => {
