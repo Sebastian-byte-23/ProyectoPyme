@@ -380,42 +380,6 @@
     const { kpis } = data;
 
     container.innerHTML = `
-      <!-- KPIs -->
-      <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <article class="stat-card">
-          <div class="flex items-center justify-between">
-            <p class="text-sm text-slate-500">Productos</p>
-            <span class="icon-tile bg-indigo-50 text-indigo-600">▤</span>
-          </div>
-          <p class="mt-4 text-3xl font-semibold tracking-tight text-slate-900">${fmtNum(kpis.totalProducts)}</p>
-          <p class="mt-1 text-xs text-slate-400">En el catálogo</p>
-        </article>
-        <article class="stat-card">
-          <div class="flex items-center justify-between">
-            <p class="text-sm text-slate-500">Valor inventario</p>
-            <span class="icon-tile bg-violet-50 text-violet-600">$</span>
-          </div>
-          <p class="mt-4 text-3xl font-semibold tracking-tight text-slate-900">${fmtMoney(kpis.totalStockValue)}</p>
-          <p class="mt-1 text-xs text-slate-400">A costo</p>
-        </article>
-        <article class="stat-card">
-          <div class="flex items-center justify-between">
-            <p class="text-sm text-slate-500">Ventas hoy</p>
-            <span class="icon-tile bg-emerald-50 text-emerald-600">↗</span>
-          </div>
-          <p class="mt-4 text-3xl font-semibold tracking-tight text-slate-900">${fmtMoney(kpis.todaySales)}</p>
-          <p class="mt-1 text-xs text-slate-400">Total del día</p>
-        </article>
-        <article class="stat-card">
-          <div class="flex items-center justify-between">
-            <p class="text-sm text-slate-500">Deuda clientes</p>
-            <span class="icon-tile bg-amber-50 text-amber-600">!</span>
-          </div>
-          <p class="mt-4 text-3xl font-semibold tracking-tight text-slate-900">${fmtMoney(kpis.totalDebt)}</p>
-          <p class="mt-1 text-xs text-slate-400">Fiados pendientes</p>
-        </article>
-      </section>
-
       <!-- Gráficos principales -->
       <section class="grid gap-4 lg:grid-cols-2">
         <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
