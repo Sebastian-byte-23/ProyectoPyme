@@ -569,69 +569,25 @@
         </div>
       </section>
 
-      <!-- Stock de todos los productos -->
+      <!-- Top productos por valor en stock -->
       <section class="report-card p-5">
-        <h3 class="report-card-title">Stock de todos los productos</h3>
+        <h3 class="report-card-title">Top 5 productos por valor en stock</h3>
         <p class="report-card-subtitle">
-          Haz clic en cada estado para ver los productos correspondientes.
-          ${data.lowestStockProducts.some(p => p.value <= 0)
-            ? `<strong class="text-red-600">Hay productos sin stock.</strong>`
+          Productos con más dinero invertido en bodega (stock × costo unitario).
+          ${data.topProductsTotal > 0
+            ? `El total del inventario a costo es <strong>${fmtMoney(data.topProductsTotal)}</strong>.`
             : ""}
         </p>
-        <div class="mt-4 flex flex-col gap-3">
-          ${renderStockCards(data.lowestStockProducts)}
+        <div class="mt-4">
+          ${hBarChartSVG(data.topProducts, {
+            color: "#8b5cf6",
+            chartKey: "top",
+            showRanking: true,
+            showPercent: true,
+            total: data.topProductsTotal,
+            subtitleFn: d => `${fmtNum(d.stock, 2)} ${d.unit} × ${fmtMoney(d.cost)} c/u`
+          })}
         </div>
-      </section>
-
-      <!-- Top productos + clientes con deuda -->
-      <section class="grid gap-5 lg:grid-cols-2">
-        <article class="report-card p-5">
-          <h3 class="report-card-title">Top 5 productos por valor en stock</h3>
-          <p class="report-card-subtitle">
-            Productos con más dinero invertido en bodega (stock × costo unitario).
-            ${data.topProductsTotal > 0
-              ? `El total del inventario a costo es <strong>${fmtMoney(data.topProductsTotal)}</strong>.`
-              : ""}
-          </p>
-          <div class="mt-4">
-            ${hBarChartSVG(data.topProducts, {
-              color: "#8b5cf6",
-              chartKey: "top",
-              showRanking: true,
-              showPercent: true,
-              total: data.topProductsTotal,
-              subtitleFn: d => `${fmtNum(d.stock, 2)} ${d.unit} × ${fmtMoney(d.cost)} c/u`
-            })}
-          </div>
-        </article>
-
-        <article class="report-card p-5">
-          <h3 class="report-card-title">Clientes con deuda</h3>
-          <p class="report-card-subtitle">Saldos pendientes por cliente.</p>
-          <div class="mt-4 max-h-64 overflow-auto">
-            ${data.clientsWithDebt.length
-              ? `<table class="report-table w-full text-left text-sm">
-                  <thead>
-                    <tr>
-                      <th class="pb-2 font-semibold">Cliente</th>
-                      <th class="pb-2 font-semibold">Teléfono</th>
-                      <th class="pb-2 text-right font-semibold">Saldo</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    ${data.clientsWithDebt.map(c => `
-                      <tr>
-                        <td class="report-table-name py-2 font-medium">${esc(c.name)}</td>
-                        <td class="report-table-phone py-2">${esc(c.phone)}</td>
-                        <td class="report-table-debt py-2 text-right font-semibold">${fmtMoney(c.balance)}</td>
-                      </tr>
-                    `).join("")}
-                  </tbody>
-                </table>`
-              : `<p class="py-8 text-center text-sm text-slate-500">No hay clientes con deuda pendiente.</p>`
-            }
-          </div>
-        </article>
       </section>
     `;
 
