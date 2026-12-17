@@ -1568,6 +1568,12 @@ function init() {
       if (clientHistoryModal && !clientHistoryModal.classList.contains("hidden")) {
         closeClientHistoryModal();
       }
+      const posCreditModal = $("#pos-credit-modal");
+      if (posCreditModal && !posCreditModal.classList.contains("hidden")) {
+        posCreditModal.classList.add("hidden");
+        posCreditModal.classList.remove("flex");
+        document.body.style.overflow = "";
+      }
     }
   });
 
@@ -2313,36 +2319,75 @@ function init() {
 
   // Fiar: registra la venta como deuda del cliente seleccionado
   const posCredit = $("#pos-credit");
+  const posCreditModal = $("#pos-credit-modal");
+  const posCreditForm = $("#pos-credit-form");
+  const posCreditClientSelect = $("#pos-credit-client");
+  const posCreditSubtitle = $("#pos-credit-subtitle");
+
+  function openPosCreditModal() {
+    if (!posCreditModal || !posCreditClientSelect) return;
+
+    const clients = loadClients();
+    if (!clients.length) {
+      toast("Primero debes registrar al menos un cliente.");
+      return;
+    }
+
+    // Llena el select con los clientes y su saldo actual
+    posCreditClientSelect.innerHTML = `
+      <option value="">Selecciona un cliente</option>
+      ${clients.map(c => `
+        <option value="${c.id}">
+          ${escapeHtml(c.name)}${c.phone ? ` (${escapeHtml(c.phone)})` : ""} — Saldo: ${money(getClientBalance(c.id))}
+        </option>
+      `).join("")}
+    `;
+
+    const total = posGetTotal();
+    if (posCreditSubtitle) {
+      posCreditSubtitle.textContent = `Total a fiar: ${money(total)} · ${posCartItems.size} producto(s)`;
+    }
+
+    posCreditModal.classList.remove("hidden");
+    posCreditModal.classList.add("flex");
+    document.body.style.overflow = "hidden";
+
+    posCreditClientSelect.focus();
+  }
+
+  function closePosCreditModal() {
+    if (!posCreditModal) return;
+    posCreditModal.classList.add("hidden");
+    posCreditModal.classList.remove("flex");
+    document.body.style.overflow = "";
+  }
+
   if (posCredit) {
-    posCredit.addEventListener("click", async () => {
+    posCredit.addEventListener("click", () => {
       if (posCartItems.size === 0) return;
+      openPosCreditModal();
+    });
+  }
 
-      const clients = loadClients();
-      if (!clients.length) {
-        toast("Primero debes registrar al menos un cliente.");
-        return;
-      }
+  bind("#close-pos-credit-modal", "click", closePosCreditModal);
+  bind("#cancel-pos-credit", "click", closePosCreditModal);
 
-      // Pide seleccionar cliente con un prompt simple (lista numerada)
-      const listado = clients
-        .map((c, i) => `${i + 1}. ${c.name}${c.phone ? ` (${c.phone})` : ""} — Saldo: ${money(getClientBalance(c.id))}`)
-        .join("\n");
+  if (posCreditForm) {
+    posCreditForm.addEventListener("submit", async event => {
+      event.preventDefault();
 
-      const input = window.prompt(
-        `Selecciona el cliente para fiar (escribe el número):\n\n${listado}`,
-        "1"
-      );
-      if (input === null) return;
-
-      const idx = Number(input) - 1;
-      const client = clients[idx];
+      const clientId = Number(posCreditClientSelect?.value);
+      const client = loadClients().find(c => Number(c.id) === clientId);
       if (!client) {
-        toast("Selección inválida.");
+        toast("Selecciona un cliente válido.");
+        posCreditClientSelect?.focus();
         return;
       }
 
       const items = Array.from(posCartItems.values());
       const total = posGetTotal();
+
+      closePosCreditModal();
 
       const confirmed = await confirmDialog(
         `¿Fiar ${money(total)} a ${client.name}? Se descontará el stock de ${items.length} producto(s) y se sumará al saldo del cliente.`,
@@ -2350,49 +2395,51 @@ function init() {
       );
       if (!confirmed) return;
 
-      posCredit.disabled = true;
-      const originalText = posCredit.textContent;
-      posCredit.textContent = "Procesando...";
+      if (posCredit) {
+        posCredit.disabled = true;
+        const originalText = posCredit.textContent;
+        posCredit.textContent = "Procesando...";
 
-      try {
-        for (const { product, qty } of items) {
-          const newStock = Math.max(0, Number(product.stock) - qty);
-          await window.inventoryAPI.updateProduct(product.id, {
-            ...product,
-            stock: newStock
+        try {
+          for (const { product, qty } of items) {
+            const newStock = Math.max(0, Number(product.stock) - qty);
+            await window.inventoryAPI.updateProduct(product.id, {
+              ...product,
+              stock: newStock
+            });
+
+            recordMovement({
+              productName: product.name,
+              type: "salida",
+              quantity: qty,
+              unit: product.unit,
+              reason: `Fiado a ${client.name}`
+            });
+          }
+
+          recordClientMovement({
+            clientId: client.id,
+            type: "fiado",
+            amount: total,
+            note: `Venta fiada (${items.length} producto${items.length === 1 ? "" : "s"})`
           });
 
-          recordMovement({
-            productName: product.name,
-            type: "salida",
-            quantity: qty,
-            unit: product.unit,
-            reason: `Fiado a ${client.name}`
-          });
+          posCartItems.clear();
+          posRenderCart();
+          if (posSearch) posSearch.value = "";
+          posRenderResults("");
+
+          await refresh();
+          renderClients();
+
+          toast(`Fiado registrado a ${client.name} por ${money(total)}.`);
+        } catch (error) {
+          console.error("[pos] Error al fiar:", error);
+          toast(friendlyError(error));
+        } finally {
+          posCredit.textContent = originalText;
+          posCredit.disabled = posCartItems.size === 0;
         }
-
-        recordClientMovement({
-          clientId: client.id,
-          type: "fiado",
-          amount: total,
-          note: `Venta fiada (${items.length} producto${items.length === 1 ? "" : "s"})`
-        });
-
-        posCartItems.clear();
-        posRenderCart();
-        if (posSearch) posSearch.value = "";
-        posRenderResults("");
-
-        await refresh();
-        renderClients();
-
-        toast(`Fiado registrado a ${client.name} por ${money(total)}.`);
-      } catch (error) {
-        console.error("[pos] Error al fiar:", error);
-        toast(friendlyError(error));
-      } finally {
-        posCredit.textContent = originalText;
-        posCredit.disabled = posCartItems.size === 0;
       }
     });
   }
