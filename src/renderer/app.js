@@ -1,9 +1,6 @@
 
 const $ = (selector) => document.querySelector(selector);
 
-const modal = $("#product-modal");
-const movementModal = $("#movement-modal");
-
 let products = [];
 let editingProductId = null;
 
@@ -36,33 +33,51 @@ function escapeHtml(value) {
 }
 
 function openModal(product = null) {
+  const modal = $("#product-modal");
   const form = $("#product-form");
+
+  if (!modal || !form) {
+    console.error("[openModal] No se encontró el modal o el formulario.");
+    return;
+  }
 
   form.reset();
   editingProductId = product ? product.id : null;
 
-  $("#product-modal-title").textContent = product
-    ? "Editar producto"
-    : "Agregar producto";
+  const title = $("#product-modal-title");
+  if (title) {
+    title.textContent = product
+      ? "Editar producto"
+      : "Agregar producto";
+  }
 
-  form.elements.category.value = "General";
+  if (form.elements.category) {
+    form.elements.category.value = "General";
+  }
 
   if (product) {
     for (const field of [
       "name", "barcode", "category", "unit",
       "cost_price", "sale_price", "stock", "min_stock"
     ]) {
-      form.elements[field].value = product[field] ?? "";
+      if (form.elements[field]) {
+        form.elements[field].value = product[field] ?? "";
+      }
     }
   }
 
   modal.classList.remove("hidden");
   modal.classList.add("flex");
 
-  form.elements.name.focus();
+  if (form.elements.name) {
+    form.elements.name.focus();
+  }
 }
 
 function closeModal() {
+  const modal = $("#product-modal");
+  if (!modal) return;
+
   modal.classList.add("hidden");
   modal.classList.remove("flex");
   editingProductId = null;
@@ -74,7 +89,13 @@ function openMovementModal() {
     return;
   }
 
+  const movementModal = $("#movement-modal");
   const select = $("#movement-product");
+
+  if (!movementModal || !select) {
+    console.error("[openMovementModal] No se encontró el modal o el select.");
+    return;
+  }
 
   select.innerHTML = `
     <option value="">Selecciona un producto</option>
@@ -90,6 +111,9 @@ function openMovementModal() {
 }
 
 function closeMovementModal() {
+  const movementModal = $("#movement-modal");
+  if (!movementModal) return;
+
   movementModal.classList.add("hidden");
   movementModal.classList.remove("flex");
 }
